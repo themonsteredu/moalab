@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>모아랩 업무 워크스페이스 홍보영상</title>
+<style>
+:root{--bg:#0d1320;--ink:#f3f5f9;--mute:#98a2b8;--brand:#F26522;--brand2:#ff8a4c;--teal:#2AD1C8;--amber:#ffcf7a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{word-break:keep-all;width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Pretendard",sans-serif;letter-spacing:-0.02em}
+.stage{position:absolute;inset:0;overflow:hidden;background:radial-gradient(1200px 700px at 85% 15%,rgba(242,101,34,.20) 0%,transparent 60%),radial-gradient(900px 600px at 5% 95%,rgba(42,209,200,.12) 0%,transparent 60%),var(--bg)}
+.grid{position:absolute;inset:-100px;background-image:radial-gradient(rgba(255,255,255,.07) 1.5px,transparent 1.6px);background-size:44px 44px}
+.scene{position:absolute;inset:0;opacity:0}
+.a{will-change:transform,opacity}
+/* hero */
+.hero .shot{position:absolute;left:880px;top:150px;width:1300px;border-radius:26px;overflow:hidden;box-shadow:0 60px 140px rgba(0,0,0,.6);border:1.5px solid rgba(255,255,255,.12);transform-origin:0 50%}
+.hero .shot img{display:block;width:100%}
+.hero .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,19,32,1) 0%,rgba(13,19,32,.92) 38%,rgba(13,19,32,.25) 70%,rgba(13,19,32,.1) 100%)}
+.hero .txt{position:absolute;left:140px;top:250px;width:1000px}
+.hero .mark{height:92px;margin-bottom:44px;display:block}
+.eyebrow{font-size:30px;font-weight:600;color:var(--brand2);letter-spacing:.02em;margin-bottom:28px;display:flex;align-items:center;gap:16px}
+.eyebrow::before{content:"";width:44px;height:3px;background:var(--brand);display:block}
+.big{font-size:100px;font-weight:800;line-height:1.14;letter-spacing:-0.045em}
+.big em{font-style:normal;color:var(--brand)}
+.sub{font-size:36px;font-weight:500;color:#cdd3e0;margin-top:34px;line-height:1.45}
+/* window scenes */
+.cap{position:absolute;left:110px;top:0;bottom:0;width:560px;display:flex;flex-direction:column;justify-content:center}
+.cap .num{font-size:26px;font-weight:700;color:var(--brand2);letter-spacing:.06em;margin-bottom:22px}
+.cap h2{font-size:66px;font-weight:800;line-height:1.18;letter-spacing:-0.045em}
+.cap h2 em{font-style:normal;color:var(--brand)}
+.cap p{font-size:31px;font-weight:500;color:#b9c1d3;line-height:1.5;margin-top:30px}
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.chip{font-size:24px;font-weight:600;padding:10px 20px;border-radius:999px;border:1.5px solid rgba(242,101,34,.5);color:var(--brand2);background:rgba(242,101,34,.08)}
+.chip.t{border-color:rgba(42,209,200,.5);color:var(--teal);background:rgba(42,209,200,.07)}
+.win{position:absolute;left:720px;top:176px;width:1110px;border-radius:22px;overflow:hidden;background:#fff;border:1.5px solid rgba(255,255,255,.14);box-shadow:0 40px 120px rgba(0,0,0,.55)}
+.win .bar{height:52px;display:flex;align-items:center;gap:10px;padding:0 22px;background:#1a2233;border-bottom:1px solid rgba(255,255,255,.08)}
+.win .bar i{width:14px;height:14px;border-radius:50%;background:#3a4458;display:block}
+.win .bar i:first-child{background:var(--brand)}
+.win .bar span{margin-left:22px;flex:1;height:32px;border-radius:9px;background:#0f1522;color:#98a2b8;font-size:19px;display:flex;align-items:center;padding:0 18px;font-weight:500}
+.win .view{position:relative;width:1110px;height:624px;overflow:hidden;background:#F5F7FA}
+.win .view img,.phone .view img{position:absolute;left:0;top:0;transform-origin:0 0}
+.wide .win{left:320px;top:170px;width:1280px}
+.wide .win .view{width:1280px;height:720px}
+.wide .cap{left:320px;top:58px;bottom:auto;width:1400px;flex-direction:row;align-items:baseline;gap:28px;justify-content:flex-start}
+.wide .cap h2{font-size:56px}
+.wide .cap .num{margin:0}
+.tag{position:absolute;padding:14px 24px;border-radius:14px;background:rgba(13,19,32,.92);border:1.5px solid var(--brand);font-size:27px;font-weight:700;color:var(--brand2);box-shadow:0 18px 50px rgba(0,0,0,.5);white-space:nowrap}
+.tag.t{border-color:var(--teal);color:var(--teal)}
+/* phone */
+.phone{position:absolute;left:1180px;top:84px;width:400px;height:840px;border-radius:58px;background:#05070c;padding:20px;box-shadow:0 50px 130px rgba(0,0,0,.6),0 0 0 2px rgba(255,255,255,.12)}
+.phone .view{position:relative;width:360px;height:779px;border-radius:40px;overflow:hidden;background:#F5F7FA}
+.phone .notch{position:absolute;left:50%;top:30px;width:110px;height:30px;margin-left:-55px;border-radius:20px;background:#05070c;z-index:2}
+/* outro */
+.outro{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding-bottom:90px}
+.outro .logo{height:210px}
+.outro .name{font-size:38px;font-weight:700;color:#cdd3e0;margin-top:18px;letter-spacing:.02em}
+.outro .line{font-size:58px;font-weight:800;margin-top:60px;letter-spacing:-0.04em}
+.outro .line em{font-style:normal;color:var(--brand)}
+.pill{margin-top:50px;font-size:34px;font-weight:700;padding:20px 44px;border-radius:999px;background:var(--brand);color:#fff;letter-spacing:-0.01em}
+.outro .foot{margin-top:36px;font-size:26px;color:var(--mute);font-weight:500}
+.subs{position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center;pointer-events:none}
+.subs span{font-size:40px;font-weight:600;line-height:1.35;color:#fff;background:rgba(5,8,15,.8);padding:14px 34px;border-radius:16px;text-align:center;max-width:1560px;box-shadow:0 10px 40px rgba(0,0,0,.35);letter-spacing:-0.02em}
+.progress{position:absolute;left:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--brand),var(--brand2));opacity:.9}
+</style></head>
+<body>
+<div class="stage" id="stage">
+  <div class="grid a" id="grid"></div>
+
+  <section class="scene hero" id="s-hero">
+    <div class="shot a" id="hero-shot"><img src="hero.jpg"></div>
+    <div class="shade"></div>
+    <div class="txt">
+      <img class="mark a" data-in="0.1" src="moakit-logo.png" style="height:120px">
+      <div class="eyebrow a" data-in="0.4">원장님 · 선생님이 함께 쓰는 학원 업무 공간</div>
+      <div class="big a" data-in="0.8">흩어진 학원 일을<br><em>한 화면</em>에</div>
+      <div class="sub a" data-in="1.6">할 일 · 수업 프로그램 · 출강 일정 · 제안서까지</div>
+    </div>
+  </section>
+
+  <section class="scene" id="s-home">
+    <div class="cap">
+      <div class="num a" data-in="0.2">홈 · 대시보드</div>
+      <h2 class="a" data-in="0.4">들어오자마자<br><em>오늘 할 일</em>부터</h2>
+      <p class="a" data-in="0.8">이번 달 일정 · 마감 · 공지를 달력과 목록으로 한눈에 봐요.</p>
+      <div class="chips a" data-in="1.2"><span class="chip">일정 · 마감</span><span class="chip">공지 읽음</span><span class="chip">내 할 일</span></div>
+    </div>
+    <div class="win a" data-win><div class="bar"><i></i><i></i><i></i><span>모아랩 업무 · 홈</span></div><div class="view"><img id="v-home"></div></div>
+  </section>
+
+  <section class="scene" id="s-task">
+    <div class="cap">
+      <div class="num a" data-in="0.2">업무 나누기</div>
+      <h2 class="a" data-in="0.4">누가 · 무엇을 ·<br><em>언제까지</em></h2>
+      <p class="a" data-in="0.8">할 일을 한 줄로 나눠 주고, 선생님별로 모아 보면 누가 바쁜지 바로 보여요.</p>
+      <div class="chips a" data-in="1.2"><span class="chip">담당자 알림</span><span class="chip">체크리스트</span><span class="chip">기한 알림</span></div>
+    </div>
+    <div class="win a" data-win><div class="bar"><i></i><i></i><i></i><span>모아랩 업무 · 업무배분</span></div><div class="view"><img id="v-task"></div></div>
+  </section>
+
+  <section class="scene" id="s-apps">
+    <div class="cap">
+      <div class="num a" data-in="0.2">수업 프로그램</div>
+      <h2 class="a" data-in="0.4">프로그램 한 장에<br><em>검증까지</em></h2>
+      <p class="a" data-in="0.8">화면을 캡처해 고칠 점을 남기면, 답변과 확인이 한곳에 쌓여요.</p>
+      <div class="chips a" data-in="1.2"><span class="chip">주제별 정리</span><span class="chip">캡처 + 지적</span><span class="chip t">강의계획서 · 원가</span></div>
+    </div>
+    <div class="win a" data-win><div class="bar"><i></i><i></i><i></i><span id="url-apps">모아랩 업무 · 프로그램계획</span></div><div class="view"><img id="v-apps"></div></div>
+  </section>
+
+  <section class="scene wide" id="s-schedule">
+    <div class="cap"><div class="num a" data-in="0.1">일정</div><h2 class="a" data-in="0.3">출강 · 회의 일정은 <em>달력 하나</em>에</h2></div>
+    <div class="win a" data-win><div class="bar"><i></i><i></i><i></i><span>모아랩 업무 · 일정</span></div><div class="view"><img id="v-schedule"></div></div>
+    <div class="tag t a" id="tag-sched" style="left:1300px;top:820px">마감일은 저절로 표시</div>
+  </section>
+
+  <section class="scene" id="s-roles">
+    <div class="cap">
+      <div class="num a" data-in="0.2">부서 업무 · 기관 관리</div>
+      <h2 class="a" data-in="0.4">연락할 학교·기관을<br><em>표로 관리</em></h2>
+      <p class="a" data-in="0.8">진행 상태와 다음 연락일까지. 인쇄·엑셀로도 받아요.</p>
+    </div>
+    <div class="win a" data-win><div class="bar"><i></i><i></i><i></i><span>모아랩 업무 · 신규 기관 발굴</span></div><div class="view"><img id="v-roles"></div></div>
+  </section>
+
+  <section class="scene" id="s-proposal">
+    <div class="cap">
+      <div class="num a" data-in="0.2">제안서</div>
+      <h2 class="a" data-in="0.4">프로그램만 고르면<br><em>제안서 완성</em></h2>
+      <p class="a" data-in="0.8">학년 · 인원 · 금액이 채워지고, A4 인쇄와 한글 파일로 받아요.</p>
+      <div class="chips a" data-in="1.2"><span class="chip">금액 자동 계산</span><span class="chip">PDF</span><span class="chip t">한글(.hwpx)</span></div>
+    </div>
+    <div class="win a" data-win><div class="bar"><i></i><i></i><i></i><span>모아랩 업무 · 제안서</span></div><div class="view"><img id="v-proposal"></div></div>
+  </section>
+
+  <section class="scene" id="s-mobile">
+    <div class="cap" style="width:820px;left:180px">
+      <div class="num a" data-in="0.2">스마트폰에서도</div>
+      <h2 class="a" data-in="0.4">선생님은 폰으로<br><em>내 할 일</em>부터</h2>
+      <p class="a" data-in="0.8">설치 없이 브라우저로 바로 열고,<br>홈 화면에 추가하면 알림도 받아요.</p>
+      <div class="chips a" data-in="1.2"><span class="chip">모바일 우선</span><span class="chip">푸시 알림</span><span class="chip t">PC도 그대로</span></div>
+    </div>
+    <div class="phone a" data-win><div class="view"><img id="v-mobile"></div></div>
+  </section>
+
+  <section class="scene outro" id="s-outro">
+    <img class="logo a" data-in="0.1" src="moakit-logo.png">
+    <div class="name a" data-in="0.4">모아랩 업무 워크스페이스</div>
+    <div class="line a" data-in="0.8">흩어진 학원 업무를, <em>한 화면에</em></div>
+    <div class="pill a" data-in="1.2">원장님 1명 + 선생님 모두, 오늘부터 함께</div>
+    <div class="foot a" data-in="1.6">스마트폰 · PC 어디서나 · 설치 없이 브라우저에서</div>
+  </section>
+  <div class="subs"><span id="sub"></span></div>
+  <div class="progress" id="prog"></div>
+</div>
+<script>
+const FPS = 30;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
+const eout = t => 1 - Math.pow(1 - t, 3);
+const lerp = (a, b, t) => a + (b - a) * t;
+// n: 프레임 수, w: 프레임 가로(px), cw: 녹화 화면 css 가로
+const CLIPS = {
+  home:{n:286,w:2400,cw:1600}, task:{n:241,w:2400,cw:1600}, apps:{n:160,w:2400,cw:1600}, detail:{n:332,w:2400,cw:1600},
+  schedule:{n:260,w:2400,cw:1600}, roles:{n:209,w:2400,cw:1600}, proposal:{n:324,w:2400,cw:1600}, mobile:{n:319,w:586,cw:390},
+};
+// view: 녹화 화면 css 좌표 [x, y, 가로]  (세로는 상자 비율을 따른다)
+const SCENES = [
+  { id:'s-hero', dur:5.2 },
+  { id:'s-home', dur:8.4, img:'v-home', segs:[
+      { clip:'home', from:1.0, rate:1, len:8.4, view:[[0,0,1600],[290,10,1250]] } ] },
+  { id:'s-task', dur:7.0, img:'v-task', segs:[
+      { clip:'task', from:0.9, rate:1, len:7.0, view:[[0,0,1600],[280,70,1260]] } ] },
+  { id:'s-apps', dur:9.0, img:'v-apps', url:['모아랩 업무 · 프로그램계획','모아랩 업무 · AI 그림책 만들기'], segs:[
+      { clip:'apps', from:0.8, rate:1, len:3.8, view:[[0,0,1600],[280,60,1260]] },
+      { clip:'detail', from:1.2, rate:1.25, len:5.2, view:[[250,0,1360],[300,130,960]] } ] },
+  { id:'s-schedule', dur:7.0, img:'v-schedule', segs:[
+      { clip:'schedule', from:0.8, rate:1.05, len:7.0, view:[[0,0,1600],[300,60,1000]] } ] },
+  { id:'s-roles', dur:6.0, img:'v-roles', segs:[
+      { clip:'roles', from:1.0, rate:1, len:6.0, view:[[250,0,1360],[480,60,900]] } ] },
+  { id:'s-proposal', dur:7.4, img:'v-proposal', segs:[
+      { clip:'proposal', from:0.8, rate:1.28, len:7.4, view:[[250,0,1360],[470,30,940]] } ] },
+  { id:'s-mobile', dur:6.0, img:'v-mobile', segs:[
+      { clip:'mobile', from:0.6, rate:1.6, len:6.0, view:[[0,0,390],[0,0,390]] } ] },
+  { id:'s-outro', dur:6.2 },
+];
+const XF = 0.6;
+let acc = 0; for (const s of SCENES) { s.start = acc; acc += s.dur - XF; }
+const TOTAL = acc + XF;
+window.TOTAL = TOTAL;
+function src(clip, i) { const c = CLIPS[clip]; i = Math.max(1, Math.min(c.n, i)); return `frames/${clip}/${String(i).padStart(5,'0')}.jpg`; }
+async function setImg(el, url) {
+  if (el.dataset.src === url) return;
+  el.dataset.src = url; el.src = url;
+  try { await el.decode(); } catch {}
+}
+const SUBS = [
+  [0.5,4.3,'수업 준비, 출강 일정, 선생님들의 할 일… 다들 어디에 적어 두셨나요?'],
+  [4.8,8.4,'모아랩은 원장님과 선생님들이 함께 쓰는 학원 업무 공간이에요.'],
+  [8.6,12.2,'홈에서 이번 달 일정과 오늘 할 일을 한눈에 확인해요.'],
+  [12.6,15.4,'할 일은 누가 · 무엇을 · 언제까지, 한 줄로 나눠 줘요.'],
+  [15.6,18.4,'선생님별로 모아 보면 누가 바쁜지 바로 보여요.'],
+  [19.0,22.6,'수업 프로그램은 주제별로 깔끔하게 정리돼 있어요.'],
+  [22.8,27.0,'고칠 점은 화면을 캡처해 남기고, 답변과 확인까지 한곳에 쌓여요.'],
+  [27.4,33.2,'출강과 회의 일정은 달력 하나에. 마감일은 저절로 표시돼요.'],
+  [33.8,38.8,'연락할 학교·기관도 표로 관리하고, 검색으로 바로 찾아요.'],
+  [39.2,45.4,'제안서는 프로그램만 고르면 금액까지 계산돼 인쇄·한글 파일로 나와요.'],
+  [46.0,50.8,'선생님들은 스마트폰으로 내 할 일부터 바로 확인해요.'],
+  [51.4,57.0,'흩어진 학원 업무를 한 화면에. 모아랩 업무 워크스페이스입니다.'],
+];
+window.SUBS = SUBS;
+window.render = async function (t) {
+  { const cur = SUBS.find(x => t >= x[0] && t <= x[1]); const el = document.getElementById('sub');
+    if (cur) { el.textContent = cur[2]; const o = Math.min(clamp((t-cur[0])/0.25), clamp((cur[1]-t)/0.25)); el.parentElement.style.opacity = o; el.style.visibility='visible'; }
+    else { el.style.visibility='hidden'; } }
+  document.getElementById('prog').style.width = (t / TOTAL * 100) + '%';
+  document.getElementById('grid').style.transform = `translate(${-(t*6)%44}px, ${-(t*3)%44}px)`;
+  const waits = [];
+  for (const s of SCENES) {
+    const el = document.getElementById(s.id);
+    const lt = t - s.start;
+    if (lt < -0.01 || lt > s.dur + 0.01) { el.style.opacity = 0; el.style.display = 'none'; continue; }
+    el.style.display = '';
+    const fin = s === SCENES[0] ? 1 : clamp(lt / XF), fout = s === SCENES.at(-1) ? clamp((s.dur - lt) / 0.8) : clamp((s.dur - lt) / XF);
+    el.style.opacity = Math.min(fin, fout);
+    el.querySelectorAll('[data-in]').forEach(a => {
+      const p = eout(clamp((lt - parseFloat(a.dataset.in)) / 0.7));
+      a.style.opacity = p; a.style.transform = `translateY(${(1 - p) * 34}px)`;
+    });
+    const win = el.querySelector('[data-win]');
+    if (win) { const p = eout(clamp((lt - 0.15) / 0.9)); win.style.opacity = p; win.style.transform = `translateY(${(1-p)*50}px) scale(${lerp(.96,1,p)})`; }
+    if (s.id === 's-hero') {
+      const sh = document.getElementById('hero-shot'); const pp = eout(clamp(lt / 1.4));
+      sh.style.opacity = pp;
+      sh.style.transform = `translateX(${lerp(160, 0, pp) - lt*10}px) perspective(2400px) rotateY(${-14 + lt*0.6}deg) scale(${1.0 + lt*0.01})`;
+    }
+    if (s.id === 's-schedule') { const tg = document.getElementById('tag-sched'); const p = eout(clamp((lt-2.2)/0.6)); tg.style.opacity = p; tg.style.transform = `translateY(${(1-p)*20}px)`; }
+    if (s.segs) {
+      let off = 0, seg = s.segs[0], segStart = 0;
+      for (const g of s.segs) { if (lt >= off) { seg = g; segStart = off; } off += g.len; }
+      if (s.url) document.getElementById('url-apps').textContent = s.url[s.segs.indexOf(seg)];
+      const st = clamp(lt - segStart, 0, seg.len);
+      const frame = Math.round((seg.from + st * seg.rate) * FPS) + 1;
+      const img = document.getElementById(s.img);
+      const box = img.parentElement; const bw = box.clientWidth;
+      const k = ease(clamp(st / seg.len));
+      const [a, b] = seg.view;
+      const vx = lerp(a[0], b[0], k), vy = lerp(a[1], b[1], k), vw = lerp(a[2], b[2], k);
+      const c = CLIPS[seg.clip];
+      const sc = bw / vw;
+      const pxScale = c.cw / c.w;
+      img.style.width = c.w + 'px';
+      img.style.transform = `translate(${-vx*sc}px, ${-vy*sc}px) scale(${sc*pxScale})`;
+      waits.push(setImg(img, src(seg.clip, frame)));
+    }
+  }
+  await Promise.all(waits);
+};
+</script>
+</body></html>
