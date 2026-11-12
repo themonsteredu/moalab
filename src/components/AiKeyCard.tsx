@@ -16,7 +16,7 @@ interface Status {
 }
 
 /**
- * 공용 Claude 키 관리 — 모아랩 업무 입력과 연결된 3class가 함께 사용한다.
+ * 모아랩 업무 입력용 Claude 키 관리.
  *
  * **키는 화면으로 절대 안 내려온다.** 저장되는 표(`app_secrets`)는 PIN 과 똑같이
  * 브라우저에서 아예 못 붙게 잠가뒀고, 서버도 끝 4자리(hint)만 돌려준다.
@@ -119,7 +119,7 @@ export function AiKeyCard() {
   if (!status) return null;
   if (authRequired) return (
     <section className="card p-3.5">
-      <p className="text-[14px] font-bold text-neutral-800">공용 Claude API 키</p>
+      <p className="text-[14px] font-bold text-neutral-800">Claude API 키</p>
       <p className="mt-2 text-[13px] text-neutral-500">키를 관리하려면 원장 계정으로 다시 로그인해 주세요.</p>
       <button className="btn-primary mt-3 min-h-[44px] px-4" onClick={signOut}>다시 로그인</button>
     </section>
@@ -156,7 +156,7 @@ export function AiKeyCard() {
           <div className="flex items-center gap-2">
             <Icon name="checkCircle" size={15} className="shrink-0 text-green-700" />
             <span className="min-w-0 flex-1 truncate text-[12.5px] text-neutral-600">
-              공용 Claude 키 · <span className="text-neutral-400">····{status.hint}</span>
+              Claude 키 · <span className="text-neutral-400">····{status.hint}</span>
             </span>
             <button
               onClick={() => {
@@ -175,7 +175,7 @@ export function AiKeyCard() {
             </button>
           </div>
           <p className="mt-2 text-[13px] leading-relaxed text-neutral-500">
-            모아랩 · 3class 그래프 챗봇에서 함께 사용합니다. 다른 컴퓨터와 태블릿에서도 다시 등록할 필요가 없습니다.
+            모아랩의 말로 업무 넣기에 사용합니다.
           </p>
 
           {error && (
@@ -189,8 +189,8 @@ export function AiKeyCard() {
 
         <ConfirmDialog
           open={killing}
-          title="공용 Claude 키를 지울까요?"
-          message="모아랩 업무 입력과 3class의 Claude 답변이 함께 중단됩니다."
+          title="Claude 키를 지울까요?"
+          message="모아랩의 말로 업무 넣기가 중단됩니다."
           onConfirm={() => void remove()}
           onCancel={() => setKilling(false)}
         />
@@ -203,9 +203,9 @@ export function AiKeyCard() {
       <div className="flex items-start gap-2">
         <Icon name="wrench" size={16} className="mt-0.5 shrink-0 text-neutral-400" />
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-bold text-neutral-800">공용 Claude API 키</p>
+          <p className="text-[14px] font-bold text-neutral-800">Claude API 키</p>
           <p className="mt-0.5 text-[12.5px] leading-relaxed text-neutral-500">
-            한 번 저장하면 모아랩과 3class 그래프 챗봇에서 함께 사용합니다. 다른 기기에서도 자동으로 연결됩니다.
+            모아랩의 말로 업무 넣기에서 사용할 Claude API 키를 저장해 주세요.
           </p>
         </div>
       </div>
