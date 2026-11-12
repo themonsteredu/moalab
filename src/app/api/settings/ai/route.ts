@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabaseAdmin';
 import { AI_MODEL_DEFAULT, resolveModel } from '@/lib/ai';
+import { actorFromToken, tokenOf } from '@/lib/chatServer';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,14 +18,12 @@ async function requireAdmin(req: Request) {
   const admin = getAdminClient();
   if (!admin) return { error: '서버 설정이 아직 안 됐어요.', status: 500 as const, admin: null };
 
-  const actorId = req.headers.get('x-actor-id');
-  if (!actorId) return { error: '권한이 없어요.', status: 403 as const, admin: null };
-
-  const { data } = await admin.from('members').select('id,role,active').eq('id', actorId).maybeSingle();
-  if (!data || !data.active || data.role !== 'admin') {
+  const actor = await actorFromToken(admin, tokenOf(req));
+  if (!actor) return { error: '다시 로그인한 뒤 API 키를 관리해 주세요.', status: 401 as const, admin: null };
+  if (actor.role !== 'admin') {
     return { error: '원장만 쓸 수 있어요.', status: 403 as const, admin: null };
   }
-  return { error: null, status: 200 as const, admin, actorId };
+  return { error: null, status: 200 as const, admin, actorId: actor.memberId };
 }
 
 /** 등록됐는지만 알려준다. 값은 절대 안 나간다 */
@@ -40,7 +39,7 @@ export async function GET(req: Request) {
 
   if (error) {
     // 표가 아직 없을 때가 대부분이다 — 그 사실을 그대로 알려준다
-    return NextResponse.json({ configured: false, missing: true, detail: error.message });
+    return NextResponse.json({ error: 'API 키 저장 상태를 확인하지 못했어요.' }, { status: 503 });
   }
   return NextResponse.json({
     configured: Boolean(data),
@@ -81,8 +80,22 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
-  if (key.length < 20 || /\s/.test(key)) {
+  if (key.length < 20 || key.length > 512 || /\s/.test(key)) {
     return NextResponse.json({ error: '키가 잘린 것 같아요. 처음부터 끝까지 붙여넣어 주세요.' }, { status: 400 });
+  }
+
+  // Validate without generating text or incurring model usage charges. A bad
+  // replacement must not overwrite the working shared key.
+  try {
+    const check = await fetch('https://api.anthropic.com/v1/models?limit=1', {
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      cache: 'no-store', signal: AbortSignal.timeout(10000),
+    });
+    if (!check.ok) return NextResponse.json({ error: check.status === 401 || check.status === 403
+      ? '사용할 수 없는 API 키예요. 키를 확인해 주세요.'
+      : '클로드 연결을 확인하지 못했어요. 잠시 후 다시 저장해 주세요.' }, { status: 400 });
+  } catch {
+    return NextResponse.json({ error: '클로드 연결을 확인하지 못했어요. 잠시 후 다시 저장해 주세요.' }, { status: 503 });
   }
 
   const { error } = await g.admin.from('app_secrets').upsert(
@@ -99,7 +112,7 @@ export async function POST(req: Request) {
 
   if (error) {
     return NextResponse.json(
-      { error: `키를 저장하지 못했어요 — ${error.message.slice(0, 120)}` },
+      { error: '키를 저장하지 못했어요. 잠시 후 다시 눌러주세요.' },
       { status: 400 },
     );
   }

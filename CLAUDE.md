@@ -2812,6 +2812,16 @@ export default function Page() { return <RoleDetailScreen />; }
 
 ## 작업 방식
 
+### 공용 Claude 키 — 2026-11-12
+
+- `/admin`의 공용 Claude API 키는 모아랩 업무 입력과 **3class 그래프 챗봇**이 공유한다. 기기별 재입력이나 키 교체 후 재배포가 필요 없다. 모델 선택은 앱별로 유지하며 이 화면의 모델은 모아랩 업무 입력에만 적용한다.
+- `api/settings/ai`의 조회·저장·삭제는 기존 `sessions` 토큰으로 활성 원장 신원을 확인한다. 브라우저가 보낸 `x-actor-id`만으로는 허용하지 않는다. 오래된 로그인은 다시 로그인해야 한다.
+- 저장 전에 무료 Models API로 새 키를 확인하고, 실패하면 기존 키를 유지한다. 응답·오류·로그에 원문 키를 내보내지 않는다.
+- Supabase `moakit-ai-key` 함수는 Vercel 서명·issuer·audience·만료와 정확한 팀/프로젝트/production을 검증한 뒤 `moalab.app_secrets`의 Claude 키만 서버로 전달한다. `verify_jwt=false`는 Vercel JWT를 함수 본문에서 검증하기 때문이다. 키나 상태를 캐시하지 않아 삭제·회전이 바로 반영된다.
+- 현재 서버 연결 허용 목록은 3class 한 곳이다. 다른 앱은 서버 인증·호출 한도를 확인한 뒤 허용 목록과 해당 앱의 서버 연결을 함께 추가해야 한다. **시험지 프로그램의 다른 사용자 개인 키를 공용으로 전환하지 않는다.**
+- 소스: `supabase/functions/moakit-ai-key/{index.ts,core.mjs,deno.json}`. DB 표/학생 작품은 변경하지 않았다.
+- 검증: `node --test scripts/ai-key-settings.test.mjs scripts/shared-ai.test.mjs`, `node scripts/chat-server.test.mjs`, `npm run typecheck`, `npm run build`. 기존 대화 테스트의 가짜 DB가 세션-멤버 조인을 재현하지 못하던 부분도 수정했다.
+
 - 이 문서에 단계 완료 시 무엇을 만들었는지, 다음에 뭘 할지 기록한다.
 - 환경변수는 `.env.local`, 공유용 템플릿은 `.env.example`.
 - 스키마 변경은 반드시 `supabase/schema.sql` 에도 반영한다 (여러 번 실행해도 안전하게).

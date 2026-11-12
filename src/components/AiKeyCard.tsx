@@ -16,7 +16,7 @@ interface Status {
 }
 
 /**
- * AI 키 등록·삭제 + 쓸 모델 고르기 — 원장 전용, `말로 업무 넣기` 에만 쓰인다.
+ * 공용 Claude 키 관리 — 모아랩 업무 입력과 연결된 3class가 함께 사용한다.
  *
  * **키는 화면으로 절대 안 내려온다.** 저장되는 표(`app_secrets`)는 PIN 과 똑같이
  * 브라우저에서 아예 못 붙게 잠가뒀고, 서버도 끝 4자리(hint)만 돌려준다.
@@ -25,7 +25,7 @@ interface Status {
  * 다시 찾아오게 하면 안 된다.
  */
 export function AiKeyCard() {
-  const { session } = useSession();
+  const { session, signOut } = useSession();
   const [status, setStatus] = useState<Status | null>(null);
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState('');
@@ -33,20 +33,25 @@ export function AiKeyCard() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [killing, setKilling] = useState(false);
+  const [authRequired, setAuthRequired] = useState(false);
 
   const headers = useCallback(
-    () => ({ 'Content-Type': 'application/json', 'x-actor-id': session?.id ?? '' }),
+    () => ({ 'Content-Type': 'application/json', 'x-session-token': session?.token ?? '' }),
     [session],
   );
 
   const load = useCallback(async () => {
     try {
       const res = await fetch('/api/settings/ai', { headers: headers() });
-      const s = (await res.json()) as Status;
+      const s = (await res.json()) as Status & { error?: string };
+      setAuthRequired(res.status === 401);
+      if (!res.ok) throw new Error(s.error ?? 'API 키 저장 상태를 확인하지 못했어요.');
       setStatus(s);
       setModel(resolveModel(s.model));
-    } catch {
+      setError('');
+    } catch (e) {
       setStatus({ configured: false });
+      setError(e instanceof Error ? e.message : 'API 키 저장 상태를 확인하지 못했어요.');
     }
   }, [headers]);
 
@@ -112,13 +117,20 @@ export function AiKeyCard() {
   };
 
   if (!status) return null;
+  if (authRequired) return (
+    <section className="card p-3.5">
+      <p className="text-[14px] font-bold text-neutral-800">공용 Claude API 키</p>
+      <p className="mt-2 text-[13px] text-neutral-500">키를 관리하려면 원장 계정으로 다시 로그인해 주세요.</p>
+      <button className="btn-primary mt-3 min-h-[44px] px-4" onClick={signOut}>다시 로그인</button>
+    </section>
+  );
 
   const picked = AI_MODELS.find((m) => m.value === model) ?? AI_MODELS[AI_MODELS.length - 1];
 
   const modelPicker = (
     <div>
       <label className="label" htmlFor="ai-model">
-        어떤 모델을 쓸까요
+        모아랩 업무 입력 모델
       </label>
       <select
         id="ai-model"
@@ -144,7 +156,7 @@ export function AiKeyCard() {
           <div className="flex items-center gap-2">
             <Icon name="checkCircle" size={15} className="shrink-0 text-green-700" />
             <span className="min-w-0 flex-1 truncate text-[12.5px] text-neutral-600">
-              AI 키 등록됨 · <span className="text-neutral-400">····{status.hint}</span>
+              공용 Claude 키 · <span className="text-neutral-400">····{status.hint}</span>
             </span>
             <button
               onClick={() => {
@@ -162,6 +174,9 @@ export function AiKeyCard() {
               삭제
             </button>
           </div>
+          <p className="mt-2 text-[13px] leading-relaxed text-neutral-500">
+            모아랩 · 3class 그래프 챗봇에서 함께 사용합니다. 다른 컴퓨터와 태블릿에서도 다시 등록할 필요가 없습니다.
+          </p>
 
           {error && (
             <div className="mt-2.5">
@@ -174,8 +189,8 @@ export function AiKeyCard() {
 
         <ConfirmDialog
           open={killing}
-          title="AI 키를 지울까요?"
-          message="지우면 “말로 업무 넣기” 가 안 됩니다. 다른 기능은 그대로예요."
+          title="공용 Claude 키를 지울까요?"
+          message="모아랩 업무 입력과 3class의 Claude 답변이 함께 중단됩니다."
           onConfirm={() => void remove()}
           onCancel={() => setKilling(false)}
         />
@@ -188,9 +203,9 @@ export function AiKeyCard() {
       <div className="flex items-start gap-2">
         <Icon name="wrench" size={16} className="mt-0.5 shrink-0 text-neutral-400" />
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-bold text-neutral-800">AI 키</p>
+          <p className="text-[14px] font-bold text-neutral-800">공용 Claude API 키</p>
           <p className="mt-0.5 text-[12.5px] leading-relaxed text-neutral-500">
-            <b>말로 업무 넣기</b> 에만 씁니다. console.anthropic.com 에서 만든 키를 붙여넣어 주세요.
+            한 번 저장하면 모아랩과 3class 그래프 챗봇에서 함께 사용합니다. 다른 기기에서도 자동으로 연결됩니다.
           </p>
         </div>
       </div>

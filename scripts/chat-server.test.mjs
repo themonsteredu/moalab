@@ -72,13 +72,19 @@ function makeAdmin(db) {
     };
     state.ins = [];
     const api = {
-      select() { return api; },
+      select(columns) { state.columns = columns; return api; },
       eq(k, v) { state.filters.push([k, v]); return api; },
       in(k, arr) { state.ins.push([k, arr]); return api; },
       lt(k, v) { state.lt = [k, v]; return api; },
       order(k, o) { state.order = k; state.desc = o?.ascending === false; return api; },
       limit(n) { state.limit = n; return api; },
-      maybeSingle: async () => ({ data: apply()[0] ?? null, error: null }),
+      maybeSingle: async () => {
+        const row = apply()[0] ?? null;
+        const data = row && table === 'sessions' && state.columns?.includes('member:members!')
+          ? { ...row, member: db.members.find(m => m.id === row.member_id) ?? null }
+          : row;
+        return { data, error: null };
+      },
       then(res) { return Promise.resolve({ data: apply(), error: null }).then(res); },
       insert(vals) {
         const list = Array.isArray(vals) ? vals : [vals];

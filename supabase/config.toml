@@ -1,0 +1,3 @@
+[functions.moakit-ai-key]
+# The body verifies Vercel's signed workload JWT and the exact project identity.
+verify_jwt = false
