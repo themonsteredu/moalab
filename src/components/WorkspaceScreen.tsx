@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Icon } from './Icon';
 import { ProgramTree } from './ProgramTree';
 import { ScheduleCalendar } from './ScheduleCalendar';
-import { LessonPlan } from './LessonPlan';
+import { DriveGuideLinks } from './DriveGuideLinks';
 import {
   History,
   LegacyFileLinks,
@@ -16,7 +16,7 @@ import {
   RecordLinks,
 } from './WorkspacePanels';
 import { WorkspaceEditor, type Edit } from './WorkspaceEditor';
-import { latestGuides, type Workspace } from '@/lib/internalWorkspace';
+import { guidesFor, latestGuides, type Workspace } from '@/lib/internalWorkspace';
 import { useSession } from '@/lib/session';
 
 type View = 'home' | 'apps' | 'training' | 'instructors' | 'operations' | 'archive';
@@ -90,9 +90,7 @@ function Screen({ view }: { view: View }) {
     data?.instructors[0];
   const tab = params.get('tab') === 'history' ? 'history' : 'guides';
   const trainingProgram = data?.programs.find((p) => p.id === programParam);
-  const firstWithGuides = data?.programs.find((p) => data.guides.some((g) => g.app_id === p.id));
-  const trainingSelection =
-    trainingProgram || (!programParam && tab === 'guides' ? firstWithGuides || program : undefined);
+  const trainingSelection = trainingProgram;
   useEffect(() => {
     if (mobileSelection.current) {
       mobileSelection.current = false;
@@ -149,7 +147,10 @@ function Screen({ view }: { view: View }) {
     );
   const q = search.trim().toLowerCase();
   const matchedPrograms = q
-    ? data.programs.filter((p) => (p.title + ' ' + p.slug).toLowerCase().includes(q))
+    ? data.programs.filter((p) => {
+        const role = data.topics.find((t) => t.id === p.topicId);
+        return [p.title, p.slug, role?.name, role?.part].join(' ').toLowerCase().includes(q);
+      })
     : [];
   const matchedMembers = q
     ? data.instructors.filter((i) => (i.name + ' ' + i.fields).toLowerCase().includes(q))
@@ -158,7 +159,7 @@ function Screen({ view }: { view: View }) {
     { name: '개발 프로그램', n: data.programs.length, unit: '개', href: '/apps' },
     {
       name: '강사교육 지도안',
-      n: new Set(latestGuides(data.guides).map((g) => g.source_sha256 || g.id)).size,
+      n: new Set(data.guides.map((g) => g.drive_file_id)).size,
       unit: '건',
       href: '/training',
     },
@@ -335,7 +336,7 @@ function Screen({ view }: { view: View }) {
                   )
                 }
               >
-                {tab === 'history' && <option value="">전체 프로그램</option>}
+                <option value="">전체 프로그램</option>
                 {data.programs.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.title}
@@ -350,24 +351,12 @@ function Screen({ view }: { view: View }) {
             </label>
             {tab === 'history' ? (
               <History data={data} appId={trainingProgram?.id} />
-            ) : trainingSelection ? (
-              <div>
-                <h2>{trainingSelection.title}</h2>
-                <LessonPlan
-                  key={trainingSelection.id}
-                  appId={trainingSelection.id}
-                  appSlug={trainingSelection.slug}
-                  appTitle={trainingSelection.title}
-                  guideOnly
-                  onFilesChanged={load}
-                  nameOf={(id) =>
-                    data.instructors.find((i) => i.id === id)?.name ||
-                    (session?.id === id ? session.name : '등록자')
-                  }
-                />
-              </div>
             ) : (
-              <p className="mw-empty">프로그램을 먼저 등록해주세요.</p>
+              <DriveGuideLinks
+                folder={data.guideFolder}
+                files={trainingSelection ? guidesFor(data, trainingSelection.id) : data.guides}
+                programs={trainingSelection ? undefined : data.programs}
+              />
             )}
           </section>
         </>

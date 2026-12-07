@@ -4,9 +4,9 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useState } from 'react';
 import { Icon } from './Icon';
+import { DriveGuideLinks } from './DriveGuideLinks';
 import {
   guidesFor,
-  deliveryLabels,
   latestGuides,
   recordLabels,
   safeWebUrl,
@@ -90,9 +90,7 @@ export function ProgramDetail({
         </div>
       )}
       <div className="mw-address">
-        <strong>
-          {p.deliveryMode === 'webapp' ? '실제 웹앱 주소' : deliveryLabels[p.deliveryMode]}
-        </strong>
+        <strong>실제 웹앱 주소</strong>
         {url ? (
           <>
             <a href={url} target="_blank" rel="noreferrer">
@@ -113,13 +111,7 @@ export function ProgramDetail({
             </button>
           </>
         ) : (
-          <span>
-            {p.deliveryMode === 'kit'
-              ? '실물 교구로 진행해요.'
-              : p.deliveryMode === 'tools'
-                ? '지도안에서 사용 도구를 확인할 수 있어요.'
-                : '웹앱 주소 미등록'}
-          </span>
+          <span>웹앱 주소 미등록</span>
         )}
         <button className="mw-text" onClick={() => open({ kind: 'program-edit', target: p.id })}>
           {url ? '주소 수정' : '주소 입력'}
@@ -136,9 +128,9 @@ export function ProgramDetail({
         </div>
         <div>
           <dt>강사교육 지도안</dt>
-          <dd>{files.length ? files.length + '개' : '미등록'}</dd>
+          <dd>{files.length ? files.length + '개' : '연결된 원본 없음'}</dd>
           <dd>
-            <Link href={manageGuide}>지도안 관리 ›</Link>
+            <Link href={manageGuide}>강사교육에서 보기 ›</Link>
           </dd>
         </div>
         <div>
@@ -151,22 +143,7 @@ export function ProgramDetail({
           </dd>
         </div>
       </dl>
-      {files.length > 0 && (
-        <div className="mw-guide-links" aria-label="강사 지도안 원본">
-          {files.slice(0, 3).map((f) => (
-            <a key={f.id} href={safeWebUrl(f.file_url) || undefined} target="_blank" rel="noreferrer">
-              <Icon name="doc" size={17} />
-              <span>{f.file_name}</span>
-              <span aria-hidden>↗</span>
-            </a>
-          ))}
-          {files.length > 3 && (
-            <Link className="mw-text" href={manageGuide}>
-              지도안 {files.length}개 모두 보기 ›
-            </Link>
-          )}
-        </div>
-      )}
+      <DriveGuideLinks files={files} folder={data.guideFolder} />
       {full && data.legacyFiles.some((f) => f.program_id === p.id) && (
         <>
           <h3>연결한 기존 자료</h3>

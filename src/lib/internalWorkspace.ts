@@ -12,11 +12,6 @@ export const programParts = [
   '의료·상담',
   '진로 탐색·프로젝트',
 ] as const;
-export const deliveryLabels = {
-  webapp: '수업 웹앱',
-  tools: '외부 도구 활용',
-  kit: '실물 교구 활동',
-} as const;
 export interface Topic {
   id: string;
   name: string;
@@ -31,10 +26,14 @@ export interface Program {
   cover: string | null;
   legacyChange: string | null;
   topicId: string | null;
-  deliveryMode: keyof typeof deliveryLabels;
+}
+export interface GuideFolder {
+  name: string;
+  url: string;
 }
 export interface Guide {
-  source_sha256?: string | null;
+  drive_file_id: string;
+  pdf_available: boolean;
   id: string;
   app_id: string;
   group_id: string;
@@ -95,6 +94,7 @@ export interface Workspace {
   legacyFiles: LegacyFile[];
   programs: Program[];
   guides: Guide[];
+  guideFolder: GuideFolder | null;
   revisions: Revision[];
   instructors: Instructor[];
   training: Training[];
@@ -141,4 +141,23 @@ export function safeWebUrl(value: string | null | undefined) {
   } catch {
     return null;
   }
+}
+
+export function careerWebUrl(value: string) {
+  const web = safeWebUrl(value.trim());
+  if (!web) return null;
+  const url = new URL(web);
+  if (url.username || url.password || !url.hostname.includes('.')) return null;
+  if (['hub.moakit.ai', 'moalab.vercel.app', 'drive.google.com', 'docs.google.com'].includes(url.hostname)) return null;
+  if (url.hostname === 'job.moakit.ai' && /^\/(?:class|info)?\/?$/.test(url.pathname)) return null;
+  return web;
+}
+
+export async function readProgramDocuments(appId: string, token: string) {
+  const response = await fetch('/api/program-files?program=' + encodeURIComponent(appId), {
+    headers: { 'x-session-token': token }, cache: 'no-store',
+  });
+  const result = await response.json();
+  if (!response.ok) throw Error(result.error || '자료를 불러오지 못했어요.');
+  return result as { files: import('./types').PlanFile[]; folder: GuideFolder | null };
 }

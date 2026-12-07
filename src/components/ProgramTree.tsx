@@ -24,7 +24,7 @@ export function ProgramTree({
   const topics = new Map(data.topics.map((t) => [t.id, t]));
   const current = topics.get(program?.topicId || '');
   const currentPart = current?.part || '미분류',
-    currentTopic = current?.name || '주제 미지정';
+    currentTopic = current?.name || '직업군 미지정';
   const branchKey = (part: string, topic: string) => part + ' / ' + topic;
   const [expanded, setExpanded] = useState<string[]>([
     currentPart,
@@ -40,7 +40,7 @@ export function ProgramTree({
   for (const p of data.programs) {
     const topic = topics.get(p.topicId || ''),
       part = topic?.part || '미분류',
-      name = topic?.name || '주제 미지정';
+      name = topic?.name || '직업군 미지정';
     if (q && ![part, name, p.title, p.slug, p.url || ''].join(' ').toLocaleLowerCase().includes(q))
       continue;
     if (!groups.has(part)) groups.set(part, new Map());
@@ -66,7 +66,7 @@ export function ProgramTree({
   return (
     <section className="mw-panel mw-tree" aria-label="프로그램 분류">
       <div className="mw-panel-head">
-        <h2>{dashboard ? '개발 프로그램' : '프로그램 목록'}</h2>
+        <h2>진로 체험 웹앱</h2>
         {dashboard && (
           <Link className="mw-text" href="/apps">
             프로그램 전체 ›

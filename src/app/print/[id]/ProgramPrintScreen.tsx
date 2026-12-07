@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { supabase, friendlyError } from '@/lib/supabase';
 import { useMembers } from '@/lib/useMembers';
 import { useTopics } from '@/lib/useTopics';
+import { readProgramDocuments } from '@/lib/internalWorkspace';
 import { useSession } from '@/lib/session';
 import { calcItem, calcSheet, categoryLabel } from '@/lib/cost';
 import { STATUS_META } from '@/lib/status';
@@ -80,8 +81,9 @@ export default function ProgramPrintScreen() {
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
+    if (!session?.token) return;
     try {
-      const { data: a, error: aErr } = await supabase.from('apps').select('*').eq('id', id).maybeSingle();
+      const { data: a, error: aErr } = await supabase.from('apps').select('*').eq('work_scope', 'moakit').eq('is_career_webapp', true).eq('id', id).maybeSingle();
       if (aErr) throw aErr;
       if (!a) {
         setError('프로그램을 찾지 못했어요.');
@@ -96,7 +98,7 @@ export default function ProgramPrintScreen() {
           ? supabase.from('findings').select('*').eq('app_id', id).order('created_at')
           : Promise.resolve({ data: [] }),
         parts.has('planfile')
-          ? supabase.from('plan_files').select('*').eq('app_id', id).order('created_at')
+          ? readProgramDocuments(id, session.token).then((result) => ({ data: result.files }))
           : Promise.resolve({ data: [] }),
         parts.has('cost')
           ? supabase.from('cost_sheets').select('*').eq('app_id', id).order('updated_at', { ascending: false })
@@ -160,7 +162,7 @@ export default function ProgramPrintScreen() {
     } finally {
       setLoading(false);
     }
-  }, [id, parts]);
+  }, [id, parts, session?.token]);
 
   useEffect(() => {
     void load();
@@ -336,7 +338,7 @@ export default function ProgramPrintScreen() {
                       <span className="text-[12.5px]">
                         {/* 종이에서는 색 칩이 안 보이니 갈래를 글로 앞에 적는다 */}
                         <span className="mr-1.5 font-bold">[{planKindMeta(f.kind).label}]</span>
-                        {f.file_name}
+                        {f.kind === 'guide' ? <a href={f.file_url}>{f.file_name}</a> : f.file_name}
                         {f.version > 1 && <span className="ml-1.5 font-bold">{f.version}판</span>}
                       </span>
                       <span className="shrink-0 text-[11px] text-neutral-500">

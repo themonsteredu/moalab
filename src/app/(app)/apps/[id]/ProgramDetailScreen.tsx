@@ -82,7 +82,7 @@ export default function ProgramDetailScreen() {
   const load = useCallback(async () => {
     setError('');
     try {
-      const { data: a, error: aErr } = await supabase.from('apps').select('*').eq('work_scope', 'moakit').eq('id', id).maybeSingle();
+      const { data: a, error: aErr } = await supabase.from('apps').select('*').eq('work_scope', 'moakit').eq('is_career_webapp', true).eq('id', id).maybeSingle();
       if (aErr) throw aErr;
       if (!a) {
         setError('앱을 찾지 못했어요. 목록으로 돌아가 주세요.');

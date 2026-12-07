@@ -1,4 +1,5 @@
 import { getAdminClient } from './supabaseAdmin';
+import { hasVerifiedGuidePdf, instructorGuideFolder } from './instructorGuidesServer';
 import type { Actor } from './chatServer';
 import type {
   Attendance,
@@ -9,7 +10,6 @@ import type {
   Revision,
   Training,
   Topic,
-  Program,
   Workspace,
 } from './internalWorkspace';
 import { CLOSED_STATES } from './sales';
@@ -29,13 +29,13 @@ async function all<T>(query: (lo: number, hi: number) => PromiseLike<Result>): P
 }
 type App = {
   topic_id: string | null;
-  delivery_mode: Program['deliveryMode'];
   id: string;
   slug: string;
   title_ko: string;
   url: string | null;
   purpose: string | null;
 };
+type GuideRow = Omit<Guide, 'pdf_available'> & Parameters<typeof hasVerifiedGuidePdf>[0];
 type Column = { id: string; duty_id: string; name: string; kind: string };
 type Row = { id: string; duty_id: string; cells: Record<string, string | number | boolean | null> };
 export async function loadWorkspace(db: Db, actor: Actor): Promise<Workspace> {
@@ -52,25 +52,28 @@ export async function loadWorkspace(db: Db, actor: Actor): Promise<Workspace> {
     samples,
     rounds,
     legacyRecords,
+    guideFolder,
   ] = await Promise.all([
     all<App>((l, h) =>
       db
         .from('apps')
-        .select('id,slug,title_ko,url,purpose,topic_id,delivery_mode')
+        .select('id,slug,title_ko,url,purpose,topic_id')
         .eq('work_scope', 'moakit')
+        .eq('is_career_webapp', true)
         .eq('archived', false)
         .order('created_at', { ascending: false })
         .order('id')
         .range(l, h),
     ),
     all<Topic>((l, h) =>
-      db.from('topics').select('id,name,part').order('sort_order').order('name').range(l, h),
+      db.from('topics').select('id,name,part').eq('is_career_role', true).order('sort_order').order('name').range(l, h),
     ),
-    all<Guide>((l, h) =>
+    all<GuideRow>((l, h) =>
       db
         .from('plan_files')
-        .select('id,app_id,group_id,version,file_name,file_url,source_sha256,created_at')
+        .select('id,app_id,group_id,version,file_name,file_url,drive_file_id,created_at,drive_sha256,source_sha256,storage_path')
         .eq('kind', 'guide')
+        .not('drive_folder_id', 'is', null)
         .order('created_at', { ascending: false })
         .order('id')
         .range(l, h),
@@ -129,6 +132,7 @@ export async function loadWorkspace(db: Db, actor: Actor): Promise<Workspace> {
         .order('id')
         .range(l, h),
     ),
+    instructorGuideFolder(db),
   ]);
   const ids = new Set(apps.map((a) => a.id));
   const classes = training.filter((t) => !t.app_id || ids.has(t.app_id));
@@ -226,11 +230,14 @@ export async function loadWorkspace(db: Db, actor: Actor): Promise<Workspace> {
       purpose: a.purpose,
       url: a.url,
       topicId: a.topic_id,
-      deliveryMode: a.delivery_mode || 'webapp',
       cover: samples.find((s) => s.app_id === a.id)?.url ?? null,
       legacyChange: rounds.find((r) => r.app_id === a.id)?.change_note ?? null,
     })),
-    guides: guides.filter((g) => ids.has(g.app_id)),
+    guideFolder,
+    guides: guides.filter((g) => ids.has(g.app_id)).map((g) => {
+      const { storage_path, source_sha256, drive_sha256, ...guide } = g;
+      return { ...guide, pdf_available: hasVerifiedGuidePdf({ storage_path, source_sha256, drive_sha256 }) };
+    }),
     revisions: revisions.filter((r) => ids.has(r.app_id)),
     instructorCount: instructors.filter((i) => i.active).length,
     instructors: admin ? instructors : instructors.filter((i) => i.id === actor.memberId),

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { actorFromToken, tokenOf } from '@/lib/chatServer';
 import { getAdminClient } from '@/lib/supabaseAdmin';
 import { loadWorkspace } from '@/lib/internalWorkspaceServer';
-import { deliveryLabels, safeWebUrl, stages, type Stage } from '@/lib/internalWorkspace';
+import { careerWebUrl, programParts, stages, type Stage } from '@/lib/internalWorkspace';
 
 export const dynamic = 'force-dynamic';
 const uuid = (v: unknown): v is string =>
@@ -45,51 +45,28 @@ export async function POST(req: Request) {
     if (title.length > 180 || note.length > 5000 || url.length > 2048)
       return fail('입력한 내용이 너무 길어요.');
     if (b.action === 'program' || b.action === 'program-edit') {
-      if (!title || (url && !safeWebUrl(url))) return fail('프로그램명과 웹 주소를 확인해주세요.');
-      const mode = b.mode || 'webapp';
-      if (!Object.hasOwn(deliveryLabels, mode) || (b.topicId != null && !uuid(b.topicId)))
-        return fail('파트와 주제를 확인해주세요.');
-      if (b.topicId) {
-        const topic = await db.from('topics').select('id').eq('id', b.topicId).maybeSingle();
-        if (topic.error) throw topic.error;
-        if (!topic.data) return fail('선택한 주제를 찾을 수 없어요.');
-      }
-      if (b.action === 'program') {
-        const { error } = await db.rpc('register_classified_program', {
-          p_id: b.id,
-          p_title: title,
-          p_url: url || null,
-          p_topic: b.topicId || null,
-          p_mode: mode,
-          p_purpose: note || null,
-          p_member: actor.memberId,
-        });
-        if (error) throw error;
-      } else {
-        const { data, error } = await db
-          .from('apps')
-          .update({
-            title_ko: title,
-            url: url || null,
-            purpose: note || null,
-            ...(b.topicId !== undefined ? { topic_id: b.topicId } : {}),
-            ...(b.mode ? { delivery_mode: mode } : {}),
-          })
-          .eq('id', b.id)
-          .eq('work_scope', 'moakit')
-          .eq('archived', false)
-          .select('id')
-          .maybeSingle();
-        if (error) throw error;
-        if (!data) return fail('프로그램을 찾을 수 없어요.', 404);
-      }
+      const address = careerWebUrl(url);
+      if (!title || !address || (b.mode && b.mode !== 'webapp'))
+        return fail('프로그램명과 실제 진로 체험 웹앱 주소를 입력해주세요.');
+      const newRole = str(b.newRole);
+      if (!uuid(b.topicId) && (b.topicId != null || !newRole || newRole.length > 80 || !programParts.some((p) => p === b.part)))
+        return fail('직업군을 선택하거나 새 직업군을 입력해주세요.');
+      const { error } = await db.rpc('save_career_webapp', {
+        p_id: b.id, p_create: b.action === 'program', p_title: title, p_url: address,
+        p_purpose: note || null, p_member: actor.memberId, p_topic: b.topicId || null,
+        p_new_role: newRole || null, p_part: str(b.part) || null,
+      });
+      if (error?.code === '23505') return fail('같은 웹앱 주소가 이미 등록돼 있어요.', 409);
+      if (error?.code === '23514' || error?.code === 'P0002')
+        return fail('프로그램과 직업군을 확인해주세요.');
+      if (error) throw error;
     } else if (b.action === 'revision') {
       if (!uuid(b.appId) || !stages.includes(b.stage as Stage)) return fail('개발 단계를 골라주세요.');
       const { data, error: appError } = await db
         .from('apps')
         .select('id')
         .eq('id', b.appId)
-        .eq('work_scope', 'moakit')
+        .eq('work_scope', 'moakit').eq('is_career_webapp', true)
         .eq('archived', false)
         .maybeSingle();
       if (appError) throw appError;
@@ -108,7 +85,7 @@ export async function POST(req: Request) {
           .from('apps')
           .select('id')
           .eq('id', b.appId)
-          .eq('work_scope', 'moakit')
+          .eq('work_scope', 'moakit').eq('is_career_webapp', true)
           .eq('archived', false)
           .maybeSingle();
         if (app.error) throw app.error;

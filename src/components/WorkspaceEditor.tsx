@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { Sheet } from './ui';
 import {
-  deliveryLabels,
+  careerWebUrl,
   programParts,
   guidesFor,
   stages,
@@ -61,7 +61,7 @@ export function WorkspaceEditor({
   const [url, setUrl] = useState(kind === 'program-edit' ? program?.url || '' : '');
   const [topicId, setTopicId] = useState(program?.topicId || '');
   const [part, setPart] = useState(data.topics.find((t) => t.id === topicId)?.part || '');
-  const [mode, setMode] = useState(program?.deliveryMode || 'webapp');
+  const [newRole, setNewRole] = useState('');
   const [stage, setStage] = useState(
     data.revisions.find((r) => r.app_id === target)?.stage || '개발 중',
   );
@@ -77,6 +77,10 @@ export function WorkspaceEditor({
   async function save(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
+    if (isProgram && !careerWebUrl(url)) {
+      setError('프로그램을 실행할 수 있는 웹앱 주소를 입력해주세요.');
+      return;
+    }
     if (kind === 'training' && !people.length) {
       setError('참여 강사를 한 명 이상 골라주세요.');
       return;
@@ -93,8 +97,9 @@ export function WorkspaceEditor({
           title,
           note,
           url,
-          topicId: topicId || null,
-          mode,
+          topicId: topicId === 'new' ? null : topicId || null,
+          newRole: topicId === 'new' ? newRole : '',
+          part,
           stage,
           appId,
           guideId: guide,
@@ -177,14 +182,14 @@ export function WorkspaceEditor({
               </select>
             </label>
             <label>
-              직업·주제
+              직업군
               <select
                 required
                 disabled={!part}
                 value={topicId}
                 onChange={(e) => setTopicId(e.target.value)}
               >
-                <option value="">주제 선택</option>
+                <option value="">직업군 선택</option>
                 {data.topics
                   .filter((t) => t.part === part)
                   .map((t) => (
@@ -192,21 +197,17 @@ export function WorkspaceEditor({
                       {t.name}
                     </option>
                   ))}
+                <option value="new">새 직업군 입력…</option>
               </select>
             </label>
+            {topicId === 'new' && <label>
+              새 직업군 이름
+              <input required maxLength={80} value={newRole} onChange={(e) => setNewRole(e.target.value)} />
+            </label>}
             <label>
-              진행 방식
-              <select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
-                {Object.entries(deliveryLabels).map(([v, label]) => (
-                  <option key={v} value={v}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              실제 웹앱 주소 <small>선택</small>
+              실제 진로 체험 웹앱 주소
               <input
+                required
                 type="url"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}

@@ -14,7 +14,7 @@ export function useTopics() {
   const [loading, setLoading] = useState(true);
 
   const reload = useCallback(async () => {
-    const { data } = await supabase.from('topics').select('*').order('sort_order').order('name');
+    const { data } = await supabase.from('topics').select('*').eq('is_career_role', true).order('sort_order').order('name');
     setTopics((data ?? []) as Topic[]);
     setLoading(false);
   }, []);

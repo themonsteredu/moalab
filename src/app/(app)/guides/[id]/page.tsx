@@ -11,7 +11,8 @@ export default function GuidePage({ params }: { params: { id: string } }) {
     if (!session?.token) return;
     const controller = new AbortController();
     setError('');
-    fetch('/api/program-files?file=' + encodeURIComponent(params.id), {
+    const pdf = new URLSearchParams(window.location.search).get('view') === 'pdf';
+    fetch('/api/program-files?file=' + encodeURIComponent(params.id) + (pdf ? '&view=pdf' : ''), {
       headers: { 'x-session-token': session.token },
       cache: 'no-store',
       signal: controller.signal,

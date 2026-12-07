@@ -832,3 +832,14 @@
 .mw-upcoming button span { font-size:12px; color:#47605d; }
 .mw-upcoming button strong { font-size:14px; }
 @media(max-width:1000px){.mw-calendar-layout {grid-template-columns:minmax(0,1fr);} .mw-agenda{border-left:0; border-top:1px solid #dce5df; padding:14px 0 0;} }
+
+.mw-drive-guides { margin-block: 1rem; }
+.mw-drive-guides .mw-panel-head { flex-wrap: wrap; gap: .5rem; align-items: center; }
+.mw-drive-guides h3 { margin: 0; }
+.mw-drive-guides h3 small { font-weight: 500; color: var(--muted, #536967); }
+.mw-drive-guides .mw-guide-links a { overflow-wrap: anywhere; }
+.mw-drive-guides .mw-guide-links small { display: block; font-weight: 500; color: #536967; }
+
+.mw-drive-row { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .75rem; }
+.mw-drive-row > a:first-child { flex: 1 1 15rem; min-width: 0; }
+.mw-drive-row .mw-pdf { flex: 0 0 auto; font-size: .84rem; white-space: nowrap; }

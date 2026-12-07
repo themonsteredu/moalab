@@ -59,7 +59,7 @@ export function ScheduleCalendar({ home = false }: { home?: boolean }) {
     setError('');
     try {
       const [aRes, arRes, sRes, smRes] = await Promise.all([
-        supabase.from('apps').select('*').eq('work_scope', 'moakit'),
+        supabase.from('apps').select('*').eq('work_scope', 'moakit').eq('is_career_webapp', true),
         supabase.from('app_reviewers').select('app_id,member_id'),
         supabase.from('schedules').select('*').order('date').order('start_time'),
         supabase.from('schedule_members').select('schedule_id,member_id'),

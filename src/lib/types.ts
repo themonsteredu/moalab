@@ -44,6 +44,7 @@ export interface AppRow {
 
 /** 주제 — 한 곳에서 만들고 고치고 순서를 바꾼다 */
 export interface Topic {
+  part?: string;
   id: string;
   name: string;
   sort_order: number;
@@ -398,6 +399,7 @@ export function planKindMeta(k: PlanKind | null | undefined) {
 }
 
 export interface PlanFile {
+  pdf_available?: boolean;
   id: string;
   app_id: string;
   file_url: string;

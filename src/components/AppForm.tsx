@@ -6,6 +6,7 @@ import { useSession } from '@/lib/session';
 import { useMembers } from '@/lib/useMembers';
 import { useTopics } from '@/lib/useTopics';
 import { logActivity } from '@/lib/log';
+import { careerWebUrl } from '@/lib/internalWorkspace';
 import { ErrorBanner, Sheet } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import type { AppRow } from '@/lib/types';
@@ -27,7 +28,7 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
   const [purpose, setPurpose] = useState('');
   const [grade, setGrade] = useState('');
   const [topicId, setTopicId] = useState('');
-  /** 폼 안에서 바로 새 주제를 만들 때 */
+  /** 폼 안에서 바로 새 직업군를 만들 때 */
   const [newTopic, setNewTopic] = useState('');
   const [addingTopic, setAddingTopic] = useState(false);
   const [creatorId, setCreatorId] = useState('');
@@ -48,12 +49,12 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
     setCreatorId(editing.creator_id ?? '');
   }, [open, editing]);
 
-  /** 폼을 벗어나지 않고 새 주제를 만들고 바로 고른다 */
+  /** 폼을 벗어나지 않고 새 직업군를 만들고 바로 고른다 */
   const addTopic = async () => {
     const name = newTopic.trim();
     setError('');
-    if (!name) {
-      setError('새 주제 이름을 적어주세요.');
+    if (!name || name.length > 80) {
+      setError('새 직업군 이름을 적어주세요.');
       return;
     }
     const existing = topics.find((t) => t.name === name);
@@ -65,7 +66,7 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
     }
     const { data, error: e } = await supabase
       .from('topics')
-      .insert({ name, sort_order: topics.length })
+      .insert({ name, sort_order: topics.length, part: topics.find(t => t.id === topicId)?.part || topics.find(t => t.id === editing.topic_id)?.part || '진로 탐색·프로젝트', is_career_role: true })
       .select()
       .single();
     if (e) {
@@ -84,22 +85,22 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
     if (!s) return setError('앱 이름(영문)을 입력해주세요.');
     if (!/^[a-z0-9-]+$/.test(s)) return setError('앱 이름은 영문 소문자·숫자·하이픈만 쓸 수 있어요.');
     if (!titleKo.trim()) return setError('한글 표시명을 입력해주세요.');
-    if (url.trim() && !/^https?:\/\//i.test(url.trim()))
-      return setError('배포 링크는 http:// 또는 https:// 로 시작해야 해요.');
+    const address = careerWebUrl(url);
+    if (!address || !topicId) return setError('직업군과 실제 진로 체험 웹앱 주소를 입력해주세요.');
 
     setBusy(true);
     try {
       const payload = {
         slug: s,
         title_ko: titleKo.trim(),
-        url: url.trim() || null,
+        url: address,
         purpose: purpose.trim() || null,
         target_grade: grade.trim() || null,
         topic_id: topicId || null,
         creator_id: creatorId || null,
       };
 
-      const { error: updateError } = await supabase.from('apps').update(payload).eq('id', editing.id).eq('work_scope', 'moakit');
+      const { error: updateError } = await supabase.from('apps').update(payload).eq('id', editing.id).eq('work_scope', 'moakit').eq('is_career_webapp', true).select('id').single();
       if (updateError) throw updateError;
       logActivity(session?.id, s + ' 프로그램 정보 수정', 'app:' + editing.id);
       onSaved(editing.id);
@@ -155,15 +156,15 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
 
         <div>
           <label className="label" htmlFor="f-topic">
-            주제
+            직업군
           </label>
           {addingTopic ? (
             <div className="flex gap-2">
               <input
                 value={newTopic}
                 onChange={(e) => setNewTopic(e.target.value)}
-                placeholder="새 주제 이름"
-                aria-label="새 주제 이름"
+                placeholder="새 직업군 이름"
+                aria-label="새 직업군 이름"
                 autoFocus
                 className="field flex-1"
               />
@@ -193,7 +194,7 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
                 onChange={(e) => setTopicId(e.target.value)}
                 className="field flex-1"
               >
-                <option value="">주제 없음</option>
+                <option value="">직업군 선택</option>
                 {topics.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -206,20 +207,21 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
                 className="btn-ghost shrink-0 gap-1 px-3 text-[13.5px]"
               >
                 <Icon name="plus" size={14} />
-                새 주제
+                새 직업군
               </button>
             </div>
           )}
           <p className="mt-1 text-[11.5px] text-neutral-400">
-            주제는 <b>프로그램계획 &gt; 주제 관리</b> 에서 한 번 만들면 여기서 고르기만 해요.
+            진로 체험에서 다루는 직업을 선택하세요.
           </p>
         </div>
 
         <div>
           <label className="label" htmlFor="f-url">
-            배포 링크
+            진로 체험 웹앱 주소
           </label>
           <input
+            type="url" required
             id="f-url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
