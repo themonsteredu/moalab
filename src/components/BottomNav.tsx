@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
+import { BrandLogo } from './Brand';
 import { Icon, type IconName } from './Icon';
 
 const items: { href: string; label: string; short: string; icon: IconName }[] = [
@@ -14,6 +15,7 @@ const items: { href: string; label: string; short: string; icon: IconName }[] = 
   { href: '/operations', label: '기관·운영', short: '기관·운영', icon: 'briefcase' },
 ];
 function current(path: string, href: string) {
+  if (href === '/home' && path === '/schedule') return true;
   if (path === href || path.startsWith(href + '/')) return true;
   return (
     href === '/operations' &&
@@ -63,8 +65,8 @@ export function SideNav() {
   return (
     <aside className="mw-sidebar">
       <Link className="mw-brand" href="/home">
-        <strong>모아랩</strong>
-        <span>MOAKIT</span>
+        <BrandLogo width={132} />
+        <span>모아랩 업무</span>
       </Link>
       <nav aria-label="주 메뉴">
         {items.map((i) => (

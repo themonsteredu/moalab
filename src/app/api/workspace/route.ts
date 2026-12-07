@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { actorFromToken, tokenOf } from '@/lib/chatServer';
 import { getAdminClient } from '@/lib/supabaseAdmin';
 import { loadWorkspace } from '@/lib/internalWorkspaceServer';
-import { safeWebUrl, stages, type Stage } from '@/lib/internalWorkspace';
+import { deliveryLabels, safeWebUrl, stages, type Stage } from '@/lib/internalWorkspace';
 
 export const dynamic = 'force-dynamic';
 const uuid = (v: unknown): v is string =>
@@ -46,11 +46,21 @@ export async function POST(req: Request) {
       return fail('입력한 내용이 너무 길어요.');
     if (b.action === 'program' || b.action === 'program-edit') {
       if (!title || (url && !safeWebUrl(url))) return fail('프로그램명과 웹 주소를 확인해주세요.');
+      const mode = b.mode || 'webapp';
+      if (!Object.hasOwn(deliveryLabels, mode) || (b.topicId != null && !uuid(b.topicId)))
+        return fail('파트와 주제를 확인해주세요.');
+      if (b.topicId) {
+        const topic = await db.from('topics').select('id').eq('id', b.topicId).maybeSingle();
+        if (topic.error) throw topic.error;
+        if (!topic.data) return fail('선택한 주제를 찾을 수 없어요.');
+      }
       if (b.action === 'program') {
-        const { error } = await db.rpc('register_workspace_program', {
+        const { error } = await db.rpc('register_classified_program', {
           p_id: b.id,
           p_title: title,
           p_url: url || null,
+          p_topic: b.topicId || null,
+          p_mode: mode,
           p_purpose: note || null,
           p_member: actor.memberId,
         });
@@ -58,7 +68,13 @@ export async function POST(req: Request) {
       } else {
         const { data, error } = await db
           .from('apps')
-          .update({ title_ko: title, url: url || null, purpose: note || null })
+          .update({
+            title_ko: title,
+            url: url || null,
+            purpose: note || null,
+            ...(b.topicId !== undefined ? { topic_id: b.topicId } : {}),
+            ...(b.mode ? { delivery_mode: mode } : {}),
+          })
           .eq('id', b.id)
           .eq('work_scope', 'moakit')
           .eq('archived', false)
@@ -145,18 +161,16 @@ export async function POST(req: Request) {
       if (b.action === 'instructor-edit' && !person) return fail('강사를 찾을 수 없어요.', 404);
       if (b.action === 'instructor' && person && (person.has_account || person.name !== title))
         return fail('이미 등록된 강사예요.', 409);
-      const { error } = await db
-        .from('field_profiles')
-        .upsert(
-          {
-            id: b.id,
-            member_id: person?.has_account ? b.id : null,
-            name: person?.has_account ? person.name : title,
-            fields: note,
-            active: b.active !== false,
-          },
-          { onConflict: 'id' },
-        );
+      const { error } = await db.from('field_profiles').upsert(
+        {
+          id: b.id,
+          member_id: person?.has_account ? b.id : null,
+          name: person?.has_account ? person.name : title,
+          fields: note,
+          active: b.active !== false,
+        },
+        { onConflict: 'id' },
+      );
       if (error) throw error;
     } else return fail('지원하지 않는 요청이에요.');
     return ok({ id: b.id });

@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Icon } from './Icon';
+import { ScheduleCalendar } from './ScheduleCalendar';
 import { LessonPlan } from './LessonPlan';
 import {
   History,
@@ -89,7 +90,9 @@ function Screen({ view }: { view: View }) {
     data?.instructors[0];
   const tab = params.get('tab') === 'history' ? 'history' : 'guides';
   const trainingProgram = data?.programs.find((p) => p.id === programParam);
-  const trainingSelection = trainingProgram || (!programParam && tab === 'guides' ? program : undefined);
+  const firstWithGuides = data?.programs.find((p) => data.guides.some((g) => g.app_id === p.id));
+  const trainingSelection =
+    trainingProgram || (!programParam && tab === 'guides' ? firstWithGuides || program : undefined);
   useEffect(() => {
     if (mobileSelection.current) {
       mobileSelection.current = false;
@@ -153,7 +156,12 @@ function Screen({ view }: { view: View }) {
     : [];
   const stats = [
     { name: '개발 프로그램', n: data.programs.length, unit: '개', href: '/apps' },
-    { name: '강사교육 지도안', n: latestGuides(data.guides).length, unit: '건', href: '/training' },
+    {
+      name: '강사교육 지도안',
+      n: new Set(latestGuides(data.guides).map((g) => g.source_sha256 || g.id)).size,
+      unit: '건',
+      href: '/training',
+    },
     { name: '출강 강사', n: data.instructorCount, unit: '명', href: '/instructors' },
     {
       name: '진행 중인 제안',
@@ -256,17 +264,20 @@ function Screen({ view }: { view: View }) {
         </div>
       )}
       {view === 'home' && (
-        <div className="mw-stats">
-          {stats.map((s) => (
-            <Link href={s.href} key={s.name}>
-              <span>{s.name}</span>
-              <strong>
-                {s.n}
-                <small>{s.unit}</small>
-              </strong>
-            </Link>
-          ))}
-        </div>
+        <>
+          <ScheduleCalendar home />
+          <div className="mw-stats">
+            {stats.map((s) => (
+              <Link href={s.href} key={s.name}>
+                <span>{s.name}</span>
+                <strong>
+                  {s.n}
+                  <small>{s.unit}</small>
+                </strong>
+              </Link>
+            ))}
+          </div>
+        </>
       )}
       {(view === 'home' || view === 'apps') && (
         <div className="mw-columns mw-program-layout">
@@ -328,6 +339,11 @@ function Screen({ view }: { view: View }) {
                 {data.programs.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.title}
+                    {tab === 'guides' && data.guides.some((g) => g.app_id === p.id)
+                      ? ' · 지도안 ' +
+                        latestGuides(data.guides.filter((g) => g.app_id === p.id)).length +
+                        '개'
+                      : ''}
                   </option>
                 ))}
               </select>

@@ -10,7 +10,6 @@ const nextConfig = {
       {source:'/task', destination:'/home', permanent:false},
       {source:'/mywork', destination:'/home', permanent:false},
       {source:'/collab', destination:'/operations', permanent:false},
-      {source:'/schedule', destination:'/operations', permanent:false}
     ];
   },
   images: {

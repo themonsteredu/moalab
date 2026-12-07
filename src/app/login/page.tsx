@@ -8,6 +8,11 @@ import { Skeleton } from '@/components/ui';
 import { Avatar, BrandMark } from '@/components/Brand';
 import type { MemberPublic } from '@/lib/types';
 
+function afterLogin() {
+  const guide = new URLSearchParams(window.location.search).get('guide');
+  return guide && /^[0-9a-f-]{36}$/i.test(guide) ? '/guides/'+guide : '/home';
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { session, loading: sessionLoading, signIn } = useSession();
@@ -23,7 +28,7 @@ export default function LoginPage() {
   const busyRef = useRef(false);
 
   useEffect(() => {
-    if (!sessionLoading && session) router.replace('/home');
+    if (!sessionLoading && session) router.replace(afterLogin());
   }, [session, sessionLoading, router]);
 
   const load = useCallback(async () => {
@@ -72,7 +77,7 @@ export default function LoginPage() {
           return;
         }
         signIn({ ...json.member, token: json.token ?? null });
-        router.replace('/home');
+        router.replace(afterLogin());
       } catch {
         setError('인터넷 연결이 불안정해요. 잠시 후 다시 눌러주세요.');
         setPin('');

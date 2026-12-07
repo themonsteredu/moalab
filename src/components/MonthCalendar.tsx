@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { toISODate, today, hhmm } from '@/lib/format';
+import { toISODate, seoulToday, hhmm } from '@/lib/format';
 import type { EntryKind } from '@/lib/schedule';
 
 export type { EntryKind };
@@ -94,7 +94,7 @@ export function MonthCalendar({
     });
   }, [month]);
 
-  const todayStr = today();
+  const todayStr = seoulToday();
 
   return (
     <div className="overflow-hidden rounded-xl border border-neutral-200">

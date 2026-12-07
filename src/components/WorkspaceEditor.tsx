@@ -2,7 +2,13 @@
 
 import { useState, type FormEvent } from 'react';
 import { Sheet } from './ui';
-import { guidesFor, stages, type Workspace } from '@/lib/internalWorkspace';
+import {
+  deliveryLabels,
+  programParts,
+  guidesFor,
+  stages,
+  type Workspace,
+} from '@/lib/internalWorkspace';
 import { useSession } from '@/lib/session';
 
 export type EditKind =
@@ -53,6 +59,9 @@ export function WorkspaceEditor({
         : '',
   );
   const [url, setUrl] = useState(kind === 'program-edit' ? program?.url || '' : '');
+  const [topicId, setTopicId] = useState(program?.topicId || '');
+  const [part, setPart] = useState(data.topics.find((t) => t.id === topicId)?.part || '');
+  const [mode, setMode] = useState(program?.deliveryMode || 'webapp');
   const [stage, setStage] = useState(
     data.revisions.find((r) => r.app_id === target)?.stage || '개발 중',
   );
@@ -84,6 +93,8 @@ export function WorkspaceEditor({
           title,
           note,
           url,
+          topicId: topicId || null,
+          mode,
           stage,
           appId,
           guideId: guide,
@@ -148,15 +159,61 @@ export function WorkspaceEditor({
           </label>
         )}
         {isProgram && (
-          <label>
-            수업용 웹 주소 <small>선택</small>
-            <input
-              type="url"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://"
-            />
-          </label>
+          <>
+            <label>
+              파트
+              <select
+                required
+                value={part}
+                onChange={(e) => {
+                  setPart(e.target.value);
+                  setTopicId('');
+                }}
+              >
+                <option value="">파트 선택</option>
+                {programParts.map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              직업·주제
+              <select
+                required
+                disabled={!part}
+                value={topicId}
+                onChange={(e) => setTopicId(e.target.value)}
+              >
+                <option value="">주제 선택</option>
+                {data.topics
+                  .filter((t) => t.part === part)
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              진행 방식
+              <select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
+                {Object.entries(deliveryLabels).map(([v, label]) => (
+                  <option key={v} value={v}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              실제 웹앱 주소 <small>선택</small>
+              <input
+                type="url"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="https://"
+              />
+            </label>
+          </>
         )}
         {kind === 'instructor-edit' && (
           <label className="mw-check">

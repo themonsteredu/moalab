@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState } from 'react';
+import { ProgramTree } from './ProgramTree';
 import { Icon } from './Icon';
 import {
   guidesFor,
+  deliveryLabels,
   latestGuides,
   recordLabels,
   safeWebUrl,
@@ -42,12 +44,9 @@ export function ProgramList({
   select: (id: string) => void;
   full?: boolean;
 }) {
-  const [filter, setFilter] = useState('');
-  const matched = data.programs.filter((p) =>
-    (p.title + ' ' + p.slug).toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()),
-  );
-  let rows = full ? matched : matched.slice(0, 5);
-  if (!full && program && !rows.some((p) => p.id === program.id)) rows = [program, ...rows.slice(0, 4)];
+  if (full) return <ProgramTree data={data} program={program} select={select} />;
+  let rows = data.programs.slice(0, 5);
+  if (program && !rows.some((p) => p.id === program.id)) rows = [program, ...rows.slice(0, 4)];
   return (
     <section className="mw-panel">
       <div className="mw-panel-head">
@@ -58,15 +57,6 @@ export function ProgramList({
           </Link>
         )}
       </div>
-      {full && (
-        <input
-          className="mw-filter"
-          aria-label="프로그램 목록 검색"
-          placeholder="프로그램명 검색"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        />
-      )}
       <div className="mw-program-table">
         <div className="mw-program-cols mw-table-head" aria-hidden>
           <span>프로그램명</span>
@@ -95,9 +85,7 @@ export function ProgramList({
           );
         })}
       </div>
-      {!rows.length && (
-        <p className="mw-empty">{filter ? '검색 결과가 없어요.' : '등록된 프로그램이 없어요.'}</p>
-      )}
+      {!rows.length && <p className="mw-empty">등록된 프로그램이 없어요.</p>}
     </section>
   );
 }
@@ -112,6 +100,7 @@ export function ProgramDetail({
   open: Open;
   full?: boolean;
 }) {
+  const [copyState, setCopyState] = useState({ id: '', message: '' });
   if (!p)
     return (
       <section className="mw-panel">
@@ -121,9 +110,11 @@ export function ProgramDetail({
     );
   const history = data.revisions.filter((r) => r.app_id === p.id),
     rev = history[0];
-  const guide = latestGuides(guidesFor(data, p.id))[0],
-    cover =
-      safeWebUrl(p.cover) || (p.slug === 'keycap-keyring' ? '/programs/keycap-keyring.webp' : null);
+  const files = latestGuides(guidesFor(data, p.id));
+  const topic = data.topics.find((t) => t.id === p.topicId);
+  const url = safeWebUrl(p.url);
+  const cover =
+    safeWebUrl(p.cover) || (p.slug === 'keycap-keyring' ? '/programs/keycap-keyring.webp' : null);
   const count = data.programCompletions[p.id] || 0,
     manageGuide = '/training?program=' + p.id + '&tab=guides';
   return (
@@ -134,6 +125,11 @@ export function ProgramDetail({
           자료 전체 ›
         </Link>
       </div>
+      {topic && (
+        <p className="mw-path">
+          {topic.part} <span aria-hidden>›</span> {topic.name}
+        </p>
+      )}
       {cover ? (
         <figure className="mw-cover">
           <Image
@@ -150,6 +146,43 @@ export function ProgramDetail({
           <p>{p.purpose || '프로그램 소개 미등록'}</p>
         </div>
       )}
+      <div className="mw-address">
+        <strong>
+          {p.deliveryMode === 'webapp' ? '실제 웹앱 주소' : deliveryLabels[p.deliveryMode]}
+        </strong>
+        {url ? (
+          <>
+            <a href={url} target="_blank" rel="noreferrer">
+              {url} <span aria-hidden>↗</span>
+            </a>
+            <button
+              className="mw-text"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(url);
+                  setCopyState({ id: p.id, message: '주소를 복사했어요.' });
+                } catch {
+                  setCopyState({ id: p.id, message: '위 주소를 선택해 복사해주세요.' });
+                }
+              }}
+            >
+              주소 복사
+            </button>
+          </>
+        ) : (
+          <span>
+            {p.deliveryMode === 'kit'
+              ? '실물 교구로 진행해요.'
+              : p.deliveryMode === 'tools'
+                ? '지도안에서 사용 도구를 확인할 수 있어요.'
+                : '웹앱 주소 미등록'}
+          </span>
+        )}
+        <button className="mw-text" onClick={() => open({ kind: 'program-edit', target: p.id })}>
+          {url ? '주소 수정' : '주소 입력'}
+        </button>
+        {copyState.id === p.id && <small role="status">{copyState.message}</small>}
+      </div>
       <dl className="mw-details">
         <div>
           <dt>최근 변경</dt>
@@ -160,15 +193,9 @@ export function ProgramDetail({
         </div>
         <div>
           <dt>강사교육 지도안</dt>
-          <dd>{guide ? 'v' + guide.version : '미등록'}</dd>
+          <dd>{files.length ? files.length + '개' : '미등록'}</dd>
           <dd>
-            {guide && safeWebUrl(guide.file_url) ? (
-              <a href={guide.file_url} target="_blank" rel="noreferrer">
-                지도안 열기 ›
-              </a>
-            ) : (
-              <Link href={manageGuide}>지도안 관리 ›</Link>
-            )}
+            <Link href={manageGuide}>지도안 관리 ›</Link>
           </dd>
         </div>
         <div>
@@ -181,6 +208,22 @@ export function ProgramDetail({
           </dd>
         </div>
       </dl>
+      {files.length > 0 && (
+        <div className="mw-guide-links" aria-label="강사 지도안 원본">
+          {files.slice(0, 3).map((f) => (
+            <a key={f.id} href={safeWebUrl(f.file_url) || undefined} target="_blank" rel="noreferrer">
+              <Icon name="doc" size={17} />
+              <span>{f.file_name}</span>
+              <span aria-hidden>↗</span>
+            </a>
+          ))}
+          {files.length > 3 && (
+            <Link className="mw-text" href={manageGuide}>
+              지도안 {files.length}개 모두 보기 ›
+            </Link>
+          )}
+        </div>
+      )}
       {full && data.legacyFiles.some((f) => f.program_id === p.id) && (
         <>
           <h3>연결한 기존 자료</h3>
@@ -207,11 +250,6 @@ export function ProgramDetail({
             <button className="mw-quiet" onClick={() => open({ kind: 'program-edit', target: p.id })}>
               프로그램 정보 수정
             </button>
-            {safeWebUrl(p.url) && (
-              <a className="mw-quiet" href={p.url!} target="_blank" rel="noreferrer">
-                수업용 주소 열기 ↗
-              </a>
-            )}
           </div>
           <h3>개발 기록</h3>
           {history.length ? (

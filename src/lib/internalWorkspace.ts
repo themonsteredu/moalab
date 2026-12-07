@@ -2,6 +2,26 @@ export const stages = ['기획 중', '개발 중', '보완 중', '개발 완료'
 export type Stage = (typeof stages)[number];
 export type Area = 'program' | 'instructor' | 'agency';
 
+export const programParts = [
+  '수사·보안·데이터',
+  '식품·뷰티·패션',
+  '경제·마케팅',
+  '항공·모빌리티',
+  '환경·도시·건축',
+  '문화유산·예술',
+  '의료·상담',
+  '진로 탐색·프로젝트',
+] as const;
+export const deliveryLabels = {
+  webapp: '수업 웹앱',
+  tools: '외부 도구 활용',
+  kit: '실물 교구 활동',
+} as const;
+export interface Topic {
+  id: string;
+  name: string;
+  part: string;
+}
 export interface Program {
   id: string;
   slug: string;
@@ -10,8 +30,11 @@ export interface Program {
   url: string | null;
   cover: string | null;
   legacyChange: string | null;
+  topicId: string | null;
+  deliveryMode: keyof typeof deliveryLabels;
 }
 export interface Guide {
+  source_sha256?: string | null;
   id: string;
   app_id: string;
   group_id: string;
@@ -68,6 +91,7 @@ export interface LegacyFile {
   file_url: string;
 }
 export interface Workspace {
+  topics: Topic[];
   legacyFiles: LegacyFile[];
   programs: Program[];
   guides: Guide[];

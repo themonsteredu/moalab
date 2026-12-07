@@ -19,6 +19,10 @@ export function toISODate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+export function seoulToday(): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
+}
+
 export function today(): string {
   return toISODate(new Date());
 }

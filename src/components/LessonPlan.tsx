@@ -162,6 +162,7 @@ export function LessonPlan({
   const [verNote, setVerNote] = useState('');
   const [openHistory, setOpenHistory] = useState<string[]>([]);
   /** 목록 거르기 */
+  const [fileQuery,setFileQuery] = useState('');
   const [filter, setFilter] = useState<PlanKind | 'all'>('all');
   /** 고른 파일은 바로 안 올라간다 — 갈래를 정한 뒤에 올라간다 */
   const [pending, setPending] = useState<File[]>([]);
@@ -170,15 +171,20 @@ export function LessonPlan({
   const verInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    let query = supabase.from('plan_files').select('*').eq('app_id', appId);
-    if (guideOnly) query = query.eq('kind', 'guide');
-    const { data, error: fileError } = await query.order('created_at');
-    if (fileError) setError(friendlyError(fileError));
-    setFiles((data ?? []) as PlanFile[]);
-  }, [appId, guideOnly]);
+    if (!session?.token) return;
+    try {
+      const url = '/api/program-files?program=' + encodeURIComponent(appId) + (guideOnly ? '&kind=guide' : '');
+      const res = await fetch(url, { headers: { 'x-session-token': session.token }, cache: 'no-store' });
+      const body = await res.json();
+      if (!res.ok) throw Error(body.error || '자료를 불러오지 못했어요.');
+      setFiles(body.files);
+    } catch (e) {
+      setError(friendlyError(e)); setFiles([]);
+    }
+  }, [appId, guideOnly, session?.token]);
 
   const docs = files ? groupDocs(files) : null;
-  const shown = (docs ?? []).filter((d) => filter === 'all' || kindOf(d) === filter);
+  const shown = (docs ?? []).filter((d) => (filter === 'all' || kindOf(d) === filter) && (!guideOnly || d.versions[0].file_name.toLocaleLowerCase().includes(fileQuery.trim().toLocaleLowerCase())));
   const countOf = (k: PlanKind) => (docs ?? []).filter((d) => kindOf(d) === k).length;
   /** 실제로 올라와 있는 갈래만. 0건 갈래로 걸러봐야 '없어요' 만 나온다 */
   const usedKinds = PLAN_KINDS.filter((k) => countOf(k.value) > 0);
@@ -338,6 +344,7 @@ export function LessonPlan({
   return (
     <div className="space-y-3">
       {error && <ErrorBanner message={error} />}
+      {guideOnly && (docs?.length || 0)>3 && <input className="mw-filter" type="search" aria-label="지도안 파일명 검색" placeholder="차시·파일명으로 지도안 찾기" value={fileQuery} onChange={e=>setFileQuery(e.target.value)} />}
 
       <input
         id={`plan-files-${appId}`}
@@ -405,7 +412,7 @@ export function LessonPlan({
 
           {shown.length === 0 && (
             <p className="rounded-xl border border-dashed border-neutral-200 bg-raised px-4 py-6 text-center text-[13px] text-neutral-400">
-              이 갈래로 올린 문서가 아직 없어요.
+              {fileQuery ? '검색 결과가 없어요.' : '이 갈래로 올린 문서가 아직 없어요.'}
             </p>
           )}
 

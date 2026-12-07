@@ -63,7 +63,7 @@ export async function POST(req: Request) {
   /* ---------------------------------------------------- 프로그램 문서 */
   if (on('plan')) {
     const [{ data: files }, { data: apps }, { data: topics }] = await Promise.all([
-      admin.from('plan_files').select('app_id, file_url, file_name, version, member_id'),
+      admin.from('plan_files').select('app_id, file_url, file_name, version, member_id').is('storage_path',null),
       admin.from('apps').select('id, title_ko, topic_id, topic'),
       admin.from('topics').select('id, name'),
     ]);
