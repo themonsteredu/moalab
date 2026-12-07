@@ -49,13 +49,16 @@ export default function ProgramPrintScreen() {
   const { nameOf } = useMembers(true);
   const { nameOfTopic } = useTopics();
   // 이 화면은 (app) 레이아웃 밖이라 로그인 가드를 직접 붙인다
-  const { session, loading: sessionLoading } = useSession();
-
-  useEffect(() => {
-    if (!sessionLoading && !session) router.replace('/login');
-  }, [session, sessionLoading, router]);
+  const { session, loading: sessionLoading, signOut } = useSession();
 
   const parts = useMemo<Set<PrintPart>>(() => parsePrintParts(search.get('parts')), [search]);
+  const needsToken = parts.has('planfile');
+
+  useEffect(() => {
+    if (sessionLoading || (session && (!needsToken || session.token))) return;
+    if (session) signOut();
+    router.replace('/login?next=' + encodeURIComponent(window.location.pathname + window.location.search));
+  }, [session, sessionLoading, needsToken, signOut, router]);
 
   /**
    * 강의계획서만 골랐으면 **그 한 장만** 나간다.
@@ -81,7 +84,7 @@ export default function ProgramPrintScreen() {
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    if (!session?.token) return;
+    if (!session || (needsToken && !session.token)) return;
     try {
       const { data: a, error: aErr } = await supabase.from('apps').select('*').eq('work_scope', 'moakit').eq('is_career_webapp', true).eq('id', id).maybeSingle();
       if (aErr) throw aErr;
@@ -97,7 +100,7 @@ export default function ProgramPrintScreen() {
         parts.has('verify')
           ? supabase.from('findings').select('*').eq('app_id', id).order('created_at')
           : Promise.resolve({ data: [] }),
-        parts.has('planfile')
+        needsToken && session.token
           ? readProgramDocuments(id, session.token).then((result) => ({ data: result.files }))
           : Promise.resolve({ data: [] }),
         parts.has('cost')
@@ -162,7 +165,7 @@ export default function ProgramPrintScreen() {
     } finally {
       setLoading(false);
     }
-  }, [id, parts, session?.token]);
+  }, [id, parts, session, needsToken]);
 
   useEffect(() => {
     void load();

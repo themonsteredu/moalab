@@ -4,11 +4,16 @@ import Link from 'next/link';
 import { useSession } from '@/lib/session';
 
 export default function GuidePage({ params }: { params: { id: string } }) {
-  const { session } = useSession();
+  const { session, loading, signOut } = useSession();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!session?.token) return;
+    if (loading || !session) return;
+    if (!session.token) {
+      signOut();
+      window.location.replace('/login?next=' + encodeURIComponent(window.location.pathname + window.location.search));
+      return;
+    }
     const controller = new AbortController();
     setError('');
     const pdf = new URLSearchParams(window.location.search).get('view') === 'pdf';
@@ -26,7 +31,7 @@ export default function GuidePage({ params }: { params: { id: string } }) {
         if (!controller.signal.aborted) setError(e.message || '지도안을 열지 못했어요.');
       });
     return () => controller.abort();
-  }, [params.id, session?.token, attempt]);
+  }, [params.id, session, loading, signOut, attempt]);
   return (
     <div className="mw-page">
       <section className="mw-panel">

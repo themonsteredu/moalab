@@ -16,7 +16,7 @@ function afterLogin() {
   if (next) {
     try {
       const link = new URL(next,window.location.origin);
-      const allowed = /^\/(?:home|schedule|apps(?:\/[0-9a-f-]{36})?|training|instructors|operations|guides\/[0-9a-f-]{36})$/i;
+      const allowed = /^\/(?:home|schedule|apps(?:\/[0-9a-f-]{36})?|training|instructors|operations|(?:guides|print)\/[0-9a-f-]{36})$/i;
       if (link.origin===window.location.origin && allowed.test(link.pathname)) return link.pathname+link.search;
     } catch { /* 사용 가능한 연결이 없으면 대시보드를 연다. */ }
   }
