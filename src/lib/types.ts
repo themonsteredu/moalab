@@ -718,6 +718,7 @@ export interface DutyGroup {
 
 /** 소분류 = 역할 한 줄 */
 export interface Duty {
+  record_kind?: string | null;
   id: string;
   group_id: string;
   name: string;

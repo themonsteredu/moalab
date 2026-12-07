@@ -10,7 +10,7 @@ import { useTopics } from '@/lib/useTopics';
 import { logActivity } from '@/lib/log';
 import { openNextRound, recomputeAppStatus } from '@/lib/verify';
 import { computeStatus, openFindings, roundProgress, STATUS_META } from '@/lib/status';
-import { ddayClass, ddayLabel, korDate, korDateFull } from '@/lib/format';
+import { korDate } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { Findings, FindingHistory, bundleFindings } from '@/components/Findings';
 import { CommentThread } from '@/components/CommentThread';
@@ -82,7 +82,7 @@ export default function ProgramDetailScreen() {
   const load = useCallback(async () => {
     setError('');
     try {
-      const { data: a, error: aErr } = await supabase.from('apps').select('*').eq('id', id).maybeSingle();
+      const { data: a, error: aErr } = await supabase.from('apps').select('*').eq('work_scope', 'moakit').eq('id', id).maybeSingle();
       if (aErr) throw aErr;
       if (!a) {
         setError('앱을 찾지 못했어요. 목록으로 돌아가 주세요.');
@@ -265,7 +265,6 @@ export default function ProgramDetailScreen() {
   }
 
   const meta = STATUS_META[status];
-  const dday = ddayLabel(app.due_date);
   const iAmReviewer = reviewerIds.includes(session?.id ?? '');
   /* 원장 + 제작자. 배포 링크·마감일이 바뀐 걸 제일 먼저 아는 사람이 만든 사람이고,
      재검증도 고친 사람이 요청한다. 강사가 올린 프로그램을 정작 본인이 못 고치면
@@ -336,7 +335,6 @@ export default function ProgramDetailScreen() {
               <span className="chip bg-neutral-100 text-neutral-600">
                 {currentRound?.round_no ?? app.current_round}차 검증 {status === 'done' ? '완료' : '중'}
               </span>
-              {dday && <span className={`chip ${ddayClass(app.due_date)}`}>{dday}</span>}
               {app.archived && <span className="chip bg-neutral-200 text-neutral-600">보관됨</span>}
             </div>
             <div className="mt-3 flex items-center gap-2.5">
@@ -356,7 +354,7 @@ export default function ProgramDetailScreen() {
             </Prop>
             <Prop icon="users" label="검증자">
               {reviewerIds.length === 0 ? (
-                <span className="text-neutral-400">미배정</span>
+                <span className="text-neutral-400">참여자 없음</span>
               ) : (
                 <span className="flex flex-wrap items-center gap-1.5">
                   {reviewerIds.map((r) => (
@@ -368,13 +366,11 @@ export default function ProgramDetailScreen() {
                 </span>
               )}
             </Prop>
-            <Prop icon="calendar" label="마감일">
-              {app.due_date ? korDateFull(app.due_date) : <span className="text-neutral-400">없음</span>}
-            </Prop>
+
             <Prop icon="cap" label="대상 학년">
               {app.target_grade || <span className="text-neutral-400">미입력</span>}
             </Prop>
-            <Prop icon="link" label="배포 링크">
+            <Prop icon="link" label="수업용 주소">
               {app.url ? (
                 <a href={app.url} target="_blank" rel="noreferrer" className="break-all text-brand underline">
                   {app.url}
@@ -395,7 +391,7 @@ export default function ProgramDetailScreen() {
           <div className="grid grid-cols-2 gap-2 border-t border-neutral-100 p-3 lg:grid-cols-3">
             {app.url ? (
               <a href={app.url} target="_blank" rel="noreferrer" className="btn-primary gap-1.5">
-                앱 열어보기
+                수업용 주소 열기
                 <Icon name="external" size={14} />
               </a>
             ) : (
@@ -684,7 +680,7 @@ export default function ProgramDetailScreen() {
       <AppForm
         open={editOpen}
         onClose={() => setEditOpen(false)}
-        editing={{ app, reviewerIds }}
+        editing={app}
         onSaved={() => {
           toast.show('수정했어요.');
           void load();

@@ -24,7 +24,7 @@ const ok = (label, condition, detail = '') => {
   else failed.push(detail ? `${label} (${detail})` : label);
 };
 
-const editor = readFileSync('src/app/(app)/roles/[dutyId]/document/page.tsx', 'utf8');
+const editor = readFileSync('src/app/(app)/roles/[dutyId]/document/DutyDocumentScreen.tsx', 'utf8');
 const queueRoute = readFileSync('src/app/api/drive/duty-document/route.ts', 'utf8');
 const runRoute = readFileSync('src/app/api/drive/run/route.ts', 'utf8');
 const genericQueueRoute = readFileSync('src/app/api/drive/queue/route.ts', 'utf8');

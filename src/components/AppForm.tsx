@@ -6,8 +6,7 @@ import { useSession } from '@/lib/session';
 import { useMembers } from '@/lib/useMembers';
 import { useTopics } from '@/lib/useTopics';
 import { logActivity } from '@/lib/log';
-import { getCurrentRound, openFirstRound, recomputeAppStatus } from '@/lib/verify';
-import { ErrorBanner, MultiPicker, Sheet } from '@/components/ui';
+import { ErrorBanner, Sheet } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import type { AppRow } from '@/lib/types';
 
@@ -15,15 +14,9 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onSaved: (appId: string) => void;
-  /** 있으면 수정 모드 */
-  editing?: { app: AppRow; reviewerIds: string[] } | null;
+  editing: AppRow;
 }
 
-/**
- * 앱 추가/수정 폼.
- * 새 앱을 저장하면 1차 라운드 + (검증자 × 5) 체크 레코드가 자동으로 만들어진다.
- * 코드를 고치지 않고 화면에서만 앱을 계속 늘릴 수 있어야 한다는 게 이 폼의 존재 이유다.
- */
 export function AppForm({ open, onClose, onSaved, editing }: Props) {
   const { session } = useSession();
   const { members } = useMembers();
@@ -38,8 +31,6 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
   const [newTopic, setNewTopic] = useState('');
   const [addingTopic, setAddingTopic] = useState(false);
   const [creatorId, setCreatorId] = useState('');
-  const [reviewerIds, setReviewerIds] = useState<string[]>([]);
-  const [dueDate, setDueDate] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   // 주제는 '주제 관리' 에서 만든 목록에서 고른다 (매번 타이핑하지 않는다)
@@ -48,27 +39,13 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
   useEffect(() => {
     if (!open) return;
     setError('');
-    if (editing) {
-      setSlug(editing.app.slug);
-      setTitleKo(editing.app.title_ko);
-      setUrl(editing.app.url ?? '');
-      setPurpose(editing.app.purpose ?? '');
-      setGrade(editing.app.target_grade ?? '');
-      setTopicId(editing.app.topic_id ?? '');
-      setCreatorId(editing.app.creator_id ?? '');
-      setReviewerIds(editing.reviewerIds);
-      setDueDate(editing.app.due_date ?? '');
-    } else {
-      setSlug('');
-      setTitleKo('');
-      setUrl('');
-      setPurpose('');
-      setGrade('');
-      setTopicId('');
-      setCreatorId('');
-      setReviewerIds([]);
-      setDueDate('');
-    }
+    setSlug(editing.slug);
+    setTitleKo(editing.title_ko);
+    setUrl(editing.url ?? '');
+    setPurpose(editing.purpose ?? '');
+    setGrade(editing.target_grade ?? '');
+    setTopicId(editing.topic_id ?? '');
+    setCreatorId(editing.creator_id ?? '');
   }, [open, editing]);
 
   /** 폼을 벗어나지 않고 새 주제를 만들고 바로 고른다 */
@@ -107,7 +84,6 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
     if (!s) return setError('앱 이름(영문)을 입력해주세요.');
     if (!/^[a-z0-9-]+$/.test(s)) return setError('앱 이름은 영문 소문자·숫자·하이픈만 쓸 수 있어요.');
     if (!titleKo.trim()) return setError('한글 표시명을 입력해주세요.');
-    if (!creatorId) return setError('제작자를 골라주세요.');
     if (url.trim() && !/^https?:\/\//i.test(url.trim()))
       return setError('배포 링크는 http:// 또는 https:// 로 시작해야 해요.');
 
@@ -120,54 +96,13 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
         purpose: purpose.trim() || null,
         target_grade: grade.trim() || null,
         topic_id: topicId || null,
-        creator_id: creatorId,
-        due_date: dueDate || null,
+        creator_id: creatorId || null,
       };
 
-      if (editing) {
-        const { error: upErr } = await supabase.from('apps').update(payload).eq('id', editing.app.id);
-        if (upErr) throw upErr;
-
-        // 검증자 변경분 반영
-        const removed = editing.reviewerIds.filter((id) => !reviewerIds.includes(id));
-        const added = reviewerIds.filter((id) => !editing.reviewerIds.includes(id));
-        if (removed.length > 0) {
-          await supabase.from('app_reviewers').delete().eq('app_id', editing.app.id).in('member_id', removed);
-        }
-        if (added.length > 0) {
-          await supabase
-            .from('app_reviewers')
-            .insert(added.map((member_id) => ({ app_id: editing.app.id, member_id })));
-        }
-        // 빠진 검증자의 '검증 완료' 표시는 지운다 (남아 있으면 정족수가 어긋난다)
-        if (removed.length > 0) {
-          const round = await getCurrentRound(editing.app.id);
-          if (round) {
-            await supabase
-              .from('round_signoffs')
-              .delete()
-              .eq('round_id', round.id)
-              .in('member_id', removed);
-          }
-        }
-        await recomputeAppStatus(editing.app.id);
-        logActivity(session?.id, `${s} 앱 정보 수정`, `app:${editing.app.id}`);
-        onSaved(editing.app.id);
-      } else {
-        const { data: app, error: insErr } = await supabase.from('apps').insert(payload).select().single();
-        if (insErr) throw insErr;
-
-        // 검증자는 안 골라도 된다 — 각자 프로그램 화면에서 자기 이름을 눌러 참여한다
-        if (reviewerIds.length > 0) {
-          await supabase
-            .from('app_reviewers')
-            .insert(reviewerIds.map((member_id) => ({ app_id: app.id, member_id })));
-        }
-        await openFirstRound(app.id);
-
-        logActivity(session?.id, `${s} 앱 등록 — 1차 검증 시작`, `app:${app.id}`);
-        onSaved(app.id);
-      }
+      const { error: updateError } = await supabase.from('apps').update(payload).eq('id', editing.id).eq('work_scope', 'moakit');
+      if (updateError) throw updateError;
+      logActivity(session?.id, s + ' 프로그램 정보 수정', 'app:' + editing.id);
+      onSaved(editing.id);
       onClose();
     } catch (e) {
       setError(friendlyError(e, '저장이 안 됐어요. 다시 눌러주세요.'));
@@ -180,10 +115,10 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
     <Sheet
       open={open}
       onClose={onClose}
-      title={editing ? '앱 정보 수정' : '새 앱 추가'}
+      title="프로그램 정보 수정"
       footer={
         <button onClick={save} disabled={busy} className="btn-primary w-full">
-          {busy ? '저장 중…' : editing ? '수정 저장' : '저장하고 1차 검증 시작'}
+          {busy ? '저장 중…' : '수정 저장'}
         </button>
       }
     >
@@ -322,18 +257,7 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
               className="field"
             />
           </div>
-          <div>
-            <label className="label" htmlFor="f-due">
-              마감일
-            </label>
-            <input
-              id="f-due"
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="field"
-            />
-          </div>
+
         </div>
 
         <div>
@@ -356,14 +280,7 @@ export function AppForm({ open, onClose, onSaved, editing }: Props) {
           </div>
         </div>
 
-        <div>
-          <span className="label">검증자 — 안 골라도 돼요</span>
-          <MultiPicker options={members} selected={reviewerIds} onChange={setReviewerIds} max={6} />
-          <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">
-            비워두고 저장해도 괜찮아요. 검증은 <b>각자 프로그램 화면에서 자기 이름을 눌러</b>{' '}
-            참여해요. 여기서 미리 정해두고 싶을 때만 고르세요.
-          </p>
-        </div>
+
       </div>
     </Sheet>
   );

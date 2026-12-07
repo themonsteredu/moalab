@@ -4,13 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { supabase, friendlyError } from '@/lib/supabase';
-import { useSession } from '@/lib/session';
+import { recordPath, recordLabels } from '@/lib/internalWorkspace';
 import { planFor } from '@/lib/dutyTable';
 import { documentTemplatesFor } from '@/lib/dutyDocument';
 import { PageHeader } from '@/components/PageHeader';
 import { Icon } from '@/components/Icon';
 import { DutyFiles } from '@/components/DutyFiles';
-import { DutyForm } from '@/components/DutyForm';
 import { DutyTable } from '@/components/DutyTable';
 import { CardSkeleton, ErrorBanner } from '@/components/ui';
 import type { Duty, DutyGroup, Department } from '@/lib/types';
@@ -35,14 +34,12 @@ import type { Duty, DutyGroup, Department } from '@/lib/types';
  */
 export default function RoleDetailScreen() {
   const { dutyId } = useParams<{ dutyId: string }>();
-  const { isAdmin } = useSession();
 
   const [duty, setDuty] = useState<Duty | null>(null);
   const [group, setGroup] = useState<DutyGroup | null>(null);
   const [dept, setDept] = useState<Department | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [editOpen, setEditOpen] = useState(false);
 
   const load = useCallback(async () => {
     setError('');
@@ -50,7 +47,7 @@ export default function RoleDetailScreen() {
       const { data: d, error: e } = await supabase.from('duties').select('*').eq('id', dutyId).maybeSingle();
       if (e) throw e;
       if (!d) {
-        setError('없는 역할이에요. 지워졌을 수 있어요.');
+        setError('자료를 찾을 수 없어요.');
         setLoading(false);
         return;
       }
@@ -62,7 +59,7 @@ export default function RoleDetailScreen() {
         setDept((dp ?? null) as Department | null);
       }
     } catch (e) {
-      setError(friendlyError(e, '역할을 불러오지 못했어요.'));
+      setError(friendlyError(e, '자료를 불러오지 못했어요.'));
     } finally {
       setLoading(false);
     }
@@ -75,7 +72,7 @@ export default function RoleDetailScreen() {
   if (loading) {
     return (
       <div>
-        <PageHeader title="역할" back="/roles" />
+        <PageHeader title="업무 자료" back="/home" />
         <div className="mx-auto max-w-3xl px-4 py-4">
           <CardSkeleton rows={3} />
         </div>
@@ -86,9 +83,9 @@ export default function RoleDetailScreen() {
   if (!duty) {
     return (
       <div>
-        <PageHeader title="역할" back="/roles" />
+        <PageHeader title="업무 자료" back="/home" />
         <div className="mx-auto max-w-3xl px-4 py-4">
-          <ErrorBanner message={error || '없는 역할이에요.'} />
+          <ErrorBanner message={error || '자료를 찾을 수 없어요.'} />
         </div>
       </div>
     );
@@ -104,20 +101,7 @@ export default function RoleDetailScreen() {
 
   return (
     <div>
-      <PageHeader
-        title={duty.name}
-        subtitle={path || undefined}
-        back="/roles"
-        right={
-          <button
-            onClick={() => setEditOpen(true)}
-            aria-label="역할 고치기"
-            className="tap -mr-2 w-10 text-neutral-500"
-          >
-            <Icon name="wrench" size={16} />
-          </button>
-        }
-      />
+      <PageHeader title={recordLabels[duty.record_kind || ''] || duty.name} back={recordPath(duty.record_kind || '')} />
 
       <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
         {error && <ErrorBanner message={error} onRetry={() => void load()} />}
@@ -138,7 +122,7 @@ export default function RoleDetailScreen() {
               {documentTemplates.map((template) => (
                 <Link
                   key={template.key}
-                  href={`/roles/${duty.id}/document?template=${encodeURIComponent(template.key)}`}
+                  href={`/records/${duty.id}/document?template=${encodeURIComponent(template.key)}`}
                   className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-brand-200 bg-surface px-3 py-2.5 text-left transition hover:border-brand-400 active:bg-brand-50"
                 >
                   <span className="min-w-0 flex-1 text-[13.5px] font-bold text-neutral-800">
@@ -195,17 +179,7 @@ export default function RoleDetailScreen() {
         </div>
       </div>
 
-      <DutyForm
-        open={editOpen}
-        onClose={() => setEditOpen(false)}
-        groupId={duty.group_id}
-        groupLabel={path}
-        deptName={deptName}
-        groupName={groupName}
-        duty={duty}
-        canDelete={isAdmin}
-        onSaved={() => void load()}
-      />
+
     </div>
   );
 }

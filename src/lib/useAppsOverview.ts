@@ -64,7 +64,7 @@ export function useAppsOverview(includeArchived = false) {
   const reload = useCallback(async () => {
     setError('');
     try {
-      let appQ = supabase.from('apps').select('*').order('due_date', { nullsFirst: false });
+      let appQ = supabase.from('apps').select('*').eq('work_scope','moakit').order('due_date', { nullsFirst: false });
       if (!includeArchived) appQ = appQ.eq('archived', false);
 
       const [appsRes, revRes, roundsRes, commentsRes, planRes, lectureRes, sheetRes, sampleRes, albumRes, topicRes] =

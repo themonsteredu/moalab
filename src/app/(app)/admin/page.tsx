@@ -13,7 +13,6 @@ import { PageHeader } from '@/components/PageHeader';
 import { PushToggle } from '@/components/PushToggle';
 import { AiKeyCard } from '@/components/AiKeyCard';
 import { DriveCard } from '@/components/DriveCard';
-import { AppForm } from '@/components/AppForm';
 import { CardSkeleton, ConfirmDialog, ErrorBanner, ProgressBar, Sheet, Skeleton, useToast } from '@/components/ui';
 import type { ActivityLog, MemberPublic, Role } from '@/lib/types';
 
@@ -332,7 +331,6 @@ function MemberForm({
 function AppsTab() {
   const { items, loading, error, reload } = useAppsOverview(true);
   const { nameOf } = useMembers(true);
-  const [formOpen, setFormOpen] = useState(false);
   const router = useRouter();
 
   const stats = useMemo(() => {
@@ -345,7 +343,7 @@ function AppsTab() {
     <div className="space-y-3">
       {error && <ErrorBanner message={error} onRetry={() => void reload()} />}
 
-      <button onClick={() => setFormOpen(true)} className="btn-primary w-full">
+      <button onClick={() => router.push('/apps?new=1')} className="btn-primary w-full">
         + 새 앱 추가
       </button>
 
@@ -401,14 +399,7 @@ function AppsTab() {
         </div>
       )}
 
-      <AppForm
-        open={formOpen}
-        onClose={() => setFormOpen(false)}
-        onSaved={(id) => {
-          void reload();
-          router.push(`/apps/${id}`);
-        }}
-      />
+
     </div>
   );
 }

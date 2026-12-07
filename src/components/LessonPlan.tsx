@@ -134,12 +134,16 @@ export function LessonPlan({
   appId,
   appSlug,
   appTitle,
+  guideOnly = false,
+  onFilesChanged,
   topic,
   nameOf,
 }: {
   appId: string;
   appSlug: string;
   appTitle: string;
+  guideOnly?: boolean;
+  onFilesChanged?: () => void;
   /** 구글 드라이브에 넣을 때 `프로그램/{주제}/{이름}` 으로 묶는다 */
   topic?: string | null;
   /** 누가 올렸는지 이름으로 보여주려면 필요하다 */
@@ -166,9 +170,12 @@ export function LessonPlan({
   const verInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    const { data } = await supabase.from('plan_files').select('*').eq('app_id', appId).order('created_at');
+    let query = supabase.from('plan_files').select('*').eq('app_id', appId);
+    if (guideOnly) query = query.eq('kind', 'guide');
+    const { data, error: fileError } = await query.order('created_at');
+    if (fileError) setError(friendlyError(fileError));
     setFiles((data ?? []) as PlanFile[]);
-  }, [appId]);
+  }, [appId, guideOnly]);
 
   const docs = files ? groupDocs(files) : null;
   const shown = (docs ?? []).filter((d) => filter === 'all' || kindOf(d) === filter);
@@ -189,7 +196,7 @@ export function LessonPlan({
     setPending(picked);
     // 갈래를 미리 골라두지 않는다 — 여러 개가 한꺼번에 엉뚱한 갈래로 들어가면
     // 되돌리는 것도 그만큼 여러 번이다 (업무 나눠주기와 같은 판단)
-    setPendingKind('');
+    setPendingKind(guideOnly ? 'guide' : '');
   };
 
   /** 새 문서 올리기 — 파일 하나가 문서 하나(1판)가 된다 */
@@ -237,6 +244,7 @@ export function LessonPlan({
       // 구글 드라이브에도 한 벌 (기다리지 않는다 — 연결 안 돼 있으면 서버가 조용히 넘긴다)
       queueDrive(session?.id, session?.token, { kind: 'plan', files: copied, topic, appTitle, prefix: appTitle });
       await load();
+      onFilesChanged?.();
     }
   };
 
@@ -283,6 +291,7 @@ export function LessonPlan({
       setVerNote('');
       if (verInputRef.current) verInputRef.current.value = '';
       await load();
+      onFilesChanged?.();
     } catch (e) {
       setError(friendlyError(e, '새 버전을 올리지 못했어요.'));
     } finally {
@@ -321,6 +330,7 @@ export function LessonPlan({
       return;
     }
     await load();
+      onFilesChanged?.();
   };
 
   const previewAs = preview ? previewKind(preview.file_name) : 'none';
@@ -348,7 +358,7 @@ export function LessonPlan({
         >
           <Icon name="clip" size={22} className="text-neutral-300" />
           <span className="mt-1.5 text-[13.5px] font-semibold text-neutral-600">
-            {uploading || '교육안 · 양식 · 계획안을 올려주세요'}
+            {uploading || (guideOnly ? '강사교육 지도안 올리기' : '교육안 · 양식 · 계획안을 올려주세요')}
           </span>
           <span className="mt-0.5 text-[11.5px] text-neutral-400">한글 · PDF · PPT · 엑셀 · 이미지</span>
         </label>
@@ -560,7 +570,7 @@ export function LessonPlan({
           <div>
             <p className="label">무엇을 올리나요?</p>
             <div className="grid grid-cols-2 gap-2">
-              {PLAN_KINDS.map((k) => {
+              {PLAN_KINDS.filter(k => !guideOnly || k.value === 'guide').map((k) => {
                 const on = pendingKind === k.value;
                 return (
                   <button

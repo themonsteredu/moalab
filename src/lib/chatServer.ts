@@ -90,12 +90,7 @@ export async function deptsOfMember(admin: Admin, memberId: string): Promise<str
 
 /* -------------------------------------------------------------------- 방 */
 
-/**
- * 이 사람에게 있어야 할 방을 만들고 넣어준다 — 전체 공지방 + 내 부서 단톡방.
- *
- * 미리 다 만들어두지 않고 **들어올 때 맞춘다.** 부서가 바뀌거나 역할을 맡으면
- * 다음에 대화를 열 때 저절로 따라온다 (조직이 데이터라서 코드를 안 고치는 것과 같은 결).
- */
+/** 전체 공지방에 참여한다. 이전 부서 대화 기록은 저장 상태로 유지한다. */
 export async function ensureRooms(admin: Admin, memberId: string): Promise<void> {
   // 1) 전체 공지방 — 딱 하나. 있으면 그대로 쓴다
   let allRoom = (await admin.from('rooms').select('id').eq('kind', 'all').maybeSingle()).data;
@@ -105,27 +100,10 @@ export async function ensureRooms(admin: Admin, memberId: string): Promise<void>
     allRoom = ins.data ?? (await admin.from('rooms').select('id').eq('kind', 'all').maybeSingle()).data;
   }
 
-  const wanted: string[] = [];
-  if (allRoom) wanted.push(allRoom.id);
-
-  // 2) 내 부서 단톡방 — 부서마다 하나
-  for (const deptId of await deptsOfMember(admin, memberId)) {
-    let room = (await admin.from('rooms').select('id').eq('dept_id', deptId).maybeSingle()).data;
-    if (!room) {
-      const ins = await admin.from('rooms').insert({ kind: 'dept', dept_id: deptId }).select('id').maybeSingle();
-      room = ins.data ?? (await admin.from('rooms').select('id').eq('dept_id', deptId).maybeSingle()).data;
-    }
-    if (room) wanted.push(room.id);
+  if (allRoom) {
+    await admin.from('room_members').upsert({room_id: allRoom.id, member_id: memberId},
+      {onConflict: 'room_id,member_id', ignoreDuplicates: true});
   }
-
-  if (wanted.length === 0) return;
-  // 이미 있으면 그대로 둔다 — last_read_at 을 되돌리면 다 읽은 게 안 읽음으로 되살아난다
-  await admin
-    .from('room_members')
-    .upsert(
-      wanted.map((room_id) => ({ room_id, member_id: memberId })),
-      { onConflict: 'room_id,member_id', ignoreDuplicates: true },
-    );
 }
 
 /** 1:1 방을 찾거나 만든다. 누가 먼저 열든 같은 방이 나온다 (dm_key 가 unique) */
@@ -155,7 +133,8 @@ export async function isMember(admin: Admin, roomId: string, memberId: string): 
   if (!/^[0-9a-f-]{36}$/i.test(roomId)) return false;
   const { data } = await admin
     .from('room_members')
-    .select('member_id')
+    .select('member_id,rooms!inner(kind)')
+    .in('rooms.kind',['dm','all'])
     .eq('room_id', roomId)
     .eq('member_id', memberId)
     .maybeSingle();
@@ -169,7 +148,7 @@ export async function myRooms(admin: Admin, meId: string): Promise<RoomSummary[]
   if (ids.length === 0) return [];
 
   const [rRes, mRes, msgRes, depRes, memRes] = await Promise.all([
-    admin.from('rooms').select('*').in('id', ids),
+    admin.from('rooms').select('*').in('id', ids).in('kind',['dm','all']),
     admin.from('room_members').select('room_id, member_id').in('room_id', ids),
     // 목록에는 최근 것만 필요하다 — 방마다 전부 읽으면 5명 × 수천 줄이 된다
     admin.from('messages').select('*').in('room_id', ids).order('created_at', { ascending: false }).limit(400),

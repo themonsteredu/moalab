@@ -258,6 +258,19 @@ export function DutyTable({
     setSavedAt(null);
   };
 
+  const openedFromLink = useRef('');
+  const linkedRowId = params?.get('row');
+  useEffect(() => {
+    if (!linkedRowId || openedFromLink.current === linkedRowId) return;
+    const row = rows.find(r => r.id === linkedRowId);
+    if (row) {
+      openedFromLink.current = linkedRowId;
+      setEditing(row);
+      setValues({ ...row.cells });
+      setSavedAt(null);
+    }
+  }, [linkedRowId, rows]);
+
   /**
    * **칸을 벗어날 때 저장한다.** 타이핑 중에는 안 보낸다 —
    * 글자마다 보내면 폰에서 요청이 수십 번 나가고, 느린 망에서는 순서가 뒤집힌다.

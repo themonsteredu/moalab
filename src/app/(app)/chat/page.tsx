@@ -66,7 +66,7 @@ export default function ChatPage() {
         ) : rooms.length === 0 ? (
           <EmptyState
             title="아직 대화가 없어요"
-            desc="전체 공지방과 우리 부서 단톡방은 저절로 만들어져요. 위 + 1:1 로 한 사람과 바로 이야기할 수도 있어요."
+            desc="전체 공지방에서 소식을 확인하거나 1:1 대화를 시작할 수 있어요."
           />
         ) : (
           <ul className="space-y-2">

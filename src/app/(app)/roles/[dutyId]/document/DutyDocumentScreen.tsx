@@ -140,7 +140,7 @@ export default function DutyDocumentScreen() {
     setSaved(false);
     setDriveState('idle');
     setError('');
-    window.history.replaceState(null, '', `/roles/${dutyId}/document?template=${encodeURIComponent(next.key)}`);
+    window.history.replaceState(null, '', `/records/${dutyId}/document?template=${encodeURIComponent(next.key)}`);
   };
 
   const validate = () => {
@@ -228,7 +228,7 @@ export default function DutyDocumentScreen() {
         if (result.error) throw result.error;
         savedRow = result.data as DutyRow;
         setSavedId(savedRow.id);
-        window.history.replaceState(null, '', `/roles/${dutyId}/document?rowId=${savedRow.id}`);
+        window.history.replaceState(null, '', `/records/${dutyId}/document?rowId=${savedRow.id}`);
         void logActivity(session?.id, `업무 문서 작성 — ${template.title}`, `duty:${dutyId}`);
       }
       setRow(savedRow);
@@ -250,7 +250,7 @@ export default function DutyDocumentScreen() {
     setDriveState('idle');
     setDriveId(null);
     setError('');
-    window.history.replaceState(null, '', `/roles/${dutyId}/document?template=${encodeURIComponent(template.key)}`);
+    window.history.replaceState(null, '', `/records/${dutyId}/document?template=${encodeURIComponent(template.key)}`);
   };
 
   const lineItems = Array.isArray(values.items) ? values.items : blankLineItems();
@@ -329,14 +329,14 @@ export default function DutyDocumentScreen() {
   };
 
   if (cols === null) {
-    return <div><PageHeader title="문서 양식" back={`/roles/${dutyId}`} /><div className="mx-auto max-w-3xl px-4 py-4"><CardSkeleton rows={6} /></div></div>;
+    return <div><PageHeader title="문서 양식" back={`/records/${dutyId}`} /><div className="mx-auto max-w-3xl px-4 py-4"><CardSkeleton rows={6} /></div></div>;
   }
 
   if (!duty || !group || !template) {
-    return <div><PageHeader title="문서 양식" back={`/roles/${dutyId}`} /><div className="mx-auto max-w-3xl px-4 py-4"><ErrorBanner message={error || '문서 양식을 찾을 수 없어요.'} /></div></div>;
+    return <div><PageHeader title="문서 양식" back={`/records/${dutyId}`} /><div className="mx-auto max-w-3xl px-4 py-4"><ErrorBanner message={error || '문서 양식을 찾을 수 없어요.'} /></div></div>;
   }
 
-  const path = [dept?.name, group.name, duty.name].filter(Boolean).join(' › ');
+  const path = duty.name;
   const printUrl = savedId
     ? `/print/duty-document/${dutyId}/${savedId}`
     : `/print/duty-document/${dutyId}/blank?template=${encodeURIComponent(template.key)}`;
@@ -346,7 +346,7 @@ export default function DutyDocumentScreen() {
       <PageHeader
         title={template.title}
         subtitle={savedId ? '저장된 문서 수정' : '새 문서 작성'}
-        back={`/roles/${dutyId}`}
+        back={`/records/${dutyId}`}
         right={<a href={printUrl} target="_blank" rel="noopener noreferrer" aria-label="문서 인쇄" className="tap -mr-2 w-10 text-neutral-600"><Icon name="printer" size={17} /></a>}
       />
 

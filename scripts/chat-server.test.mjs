@@ -60,7 +60,9 @@ function makeAdmin(db) {
     const state = { filters: [], order: null, desc: false, limit: null, lt: null };
     const apply = () => {
       let r = rows().filter((row) => state.filters.every(([k, v]) => row[k] === v));
-      for (const [k, arr] of state.ins) r = r.filter((row) => arr.includes(row[k]));
+      for (const [k, arr] of state.ins) {
+        r = r.filter(row => arr.includes(k === 'rooms.kind' ? db.rooms.find(room => room.id === row.room_id)?.kind : row[k]));
+      }
       if (state.lt) r = r.filter((row) => row[state.lt[0]] < state.lt[1]);
       if (state.order) {
         r = [...r].sort((a, b) =>
@@ -211,13 +213,18 @@ const past = new Date(Date.now() - 864e5).toISOString();
 
   await S.ensureRooms(admin, A); // A 는 기획개발부 팀장
   const kinds = db.rooms.map((r) => r.kind).sort();
-  eq('전체방 + 내 부서방이 생긴다', kinds, ['all', 'dept']);
-  eq('A 가 두 방 다 멤버다', db.room_members.filter((m) => m.member_id === A).length, 2);
+  eq('전체 공지방만 생긴다', kinds, ['all']);
+  eq('A 가 전체방에 참여한다', db.room_members.filter((m) => m.member_id === A).length, 1);
 
   await S.ensureRooms(admin, C); // C 는 아무 역할이 없다
   eq('역할이 없으면 전체방만', db.room_members.filter((m) => m.member_id === C).length, 1);
   eq('전체방은 하나뿐이다 (두 번 안 생긴다)', db.rooms.filter((r) => r.kind === 'all').length, 1);
-  eq('부서방도 하나뿐이다', db.rooms.filter((r) => r.kind === 'dept').length, 1);
+  eq('부서방을 다시 만들지 않는다', db.rooms.filter((r) => r.kind === 'dept').length, 0);
+  const oldRoom=uuid(802);
+  db.rooms.push({id:oldRoom,kind:'dept',dept_id:DEPT});
+  db.room_members.push({room_id:oldRoom,member_id:A});
+  eq('이전 부서방은 열리지 않는다',await S.isMember(admin,oldRoom,A),false);
+  eq('이전 부서방은 목록 밖에 있다',(await S.myRooms(admin,A)).some(r=>r.id===oldRoom),false);
 
   // 이미 읽은 상태를 되돌리면 안 읽음이 되살아난다
   const all = db.rooms.find((r) => r.kind === 'all');

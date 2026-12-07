@@ -42,6 +42,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: '요청을 읽지 못했어요.' }, { status: 400 });
   }
 
+  if (/^\/(task|mywork|collab)(?:[/?#]|$)/.test(payload.url || '')) {
+    return NextResponse.json({ sent: 0, skipped: '종료된 업무 알림' });
+  }
   const title = (payload.title ?? '').trim();
   if (!title) return NextResponse.json({ error: '제목이 없어요.' }, { status: 400 });
 
