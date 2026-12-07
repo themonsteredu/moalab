@@ -13,9 +13,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   useEffect(() => {
     if (!loading && !session) {
-      const path = window.location.pathname;
+      const destination = window.location.pathname + window.location.search;
       router.replace(
-        /^\/guides\/[0-9a-f-]{36}$/i.test(path) ? '/login?guide=' + path.split('/')[2] : '/login',
+        destination === '/home' ? '/login' : '/login?next=' + encodeURIComponent(destination),
       );
     }
   }, [loading, session, router]);

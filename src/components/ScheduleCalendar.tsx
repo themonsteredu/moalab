@@ -59,7 +59,7 @@ export function ScheduleCalendar({ home = false }: { home?: boolean }) {
     setError('');
     try {
       const [aRes, arRes, sRes, smRes] = await Promise.all([
-        supabase.from('apps').select('*').eq('work_scope', 'moakit').eq('archived', false),
+        supabase.from('apps').select('*').eq('work_scope', 'moakit'),
         supabase.from('app_reviewers').select('app_id,member_id'),
         supabase.from('schedules').select('*').order('date').order('start_time'),
         supabase.from('schedule_members').select('schedule_id,member_id'),
@@ -86,6 +86,7 @@ export function ScheduleCalendar({ home = false }: { home?: boolean }) {
     void load();
   }, [load]);
 
+  const activeApps = useMemo(() => apps.filter((app) => !app.archived), [apps]);
   const appTitle = useCallback((id: string) => apps.find((a) => a.id === id)?.title_ko ?? '', [apps]);
 
   /* ------------------------------------------------------------ 항목 */
@@ -93,13 +94,13 @@ export function ScheduleCalendar({ home = false }: { home?: boolean }) {
   const all = useMemo(
     () =>
       buildEntries({
-        apps,
+        apps: activeApps,
         reviewers,
         schedules: schedules ?? [],
         attendees,
         appTitle,
       }),
-    [apps, reviewers, schedules, attendees, appTitle],
+    [activeApps, reviewers, schedules, attendees, appTitle],
   );
 
   const entries = useMemo(
@@ -127,6 +128,11 @@ export function ScheduleCalendar({ home = false }: { home?: boolean }) {
     .filter((e) => e.date >= todayStr)
     .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99'))
     .slice(0, 4);
+  const recent = entries
+    .filter((e) => e.scheduleId && e.date < todayStr)
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || ''))
+    .slice(0, 4);
+  const agenda = upcoming.length ? upcoming : recent;
   const moveMonth = (delta: number) => {
     const d = new Date(cursor.getFullYear(), cursor.getMonth() + delta, 1);
     setCursor(d);
@@ -271,9 +277,9 @@ export function ScheduleCalendar({ home = false }: { home?: boolean }) {
 
             {home && (
               <div className="mw-upcoming">
-                <h3>다가오는 일정</h3>
-                {upcoming.length ? (
-                  upcoming.map((e) => (
+                <h3>{upcoming.length || !recent.length ? '다가오는 일정' : '최근 일정'}</h3>
+                {agenda.length ? (
+                  agenda.map((e) => (
                     <button key={e.id} onClick={() => pickDate(e.date)}>
                       <span>
                         {korDate(e.date)}
@@ -339,7 +345,7 @@ export function ScheduleCalendar({ home = false }: { home?: boolean }) {
         defaultDate={picked}
         editing={editing}
         members={members}
-        apps={apps}
+        apps={editing?.app_id ? apps.filter((a) => !a.archived || a.id === editing.app_id) : activeApps}
         attendees={editing ? (attendees[editing.id] ?? []) : []}
         onSaved={(msg) => {
           toast.show(msg);

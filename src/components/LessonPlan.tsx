@@ -107,6 +107,17 @@ function FileBadge({ name, size = 36 }: { name: string; size?: number }) {
   );
 }
 
+function downloadUrl(file:PlanFile) {
+  try {
+    const url = new URL(file.file_url);
+    if (url.pathname.startsWith('/storage/v1/object/sign/moalab-instructor-guides/')) {
+      url.searchParams.set('download',file.file_name);
+      return url.href;
+    }
+  } catch { /* 이전 형식의 파일 링크도 그대로 열 수 있다. */ }
+  return file.file_url;
+}
+
 function humanSize(n: number | null): string {
   if (!n) return '';
   if (n < 1024) return `${n}B`;
@@ -450,7 +461,7 @@ export function LessonPlan({
                       </span>
                     </button>
                     <a
-                      href={cur.file_url}
+                      href={downloadUrl(cur)}
                       download={cur.file_name}
                       target="_blank"
                       rel="noreferrer"
@@ -527,7 +538,7 @@ export function LessonPlan({
                             )}
                           </span>
                           <a
-                            href={v.file_url}
+                            href={downloadUrl(v)}
                             download={v.file_name}
                             target="_blank"
                             rel="noreferrer"
@@ -674,7 +685,7 @@ export function LessonPlan({
                 삭제
               </button>
               <a
-                href={preview.file_url}
+                href={downloadUrl(preview)}
                 download={preview.file_name}
                 target="_blank"
                 rel="noreferrer"

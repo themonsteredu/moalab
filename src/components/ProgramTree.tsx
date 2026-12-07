@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
   guidesFor,
@@ -12,7 +13,9 @@ export function ProgramTree({
   data,
   program,
   select,
+  dashboard = false,
 }: {
+  dashboard?: boolean;
   data: Workspace;
   program?: Program;
   select: (id: string) => void;
@@ -63,7 +66,12 @@ export function ProgramTree({
   return (
     <section className="mw-panel mw-tree" aria-label="프로그램 분류">
       <div className="mw-panel-head">
-        <h2>프로그램 목록</h2>
+        <h2>{dashboard ? '개발 프로그램' : '프로그램 목록'}</h2>
+        {dashboard && (
+          <Link className="mw-text" href="/apps">
+            프로그램 전체 ›
+          </Link>
+        )}
         <span className="mw-muted">{data.programs.length}개</span>
       </div>
       <input
@@ -119,6 +127,7 @@ export function ProgramTree({
                               .sort((a, b) => a.title.localeCompare(b.title, 'ko'))
                               .map((p) => {
                                 const n = latestGuides(guidesFor(data, p.id)).length;
+                                const stage = data.revisions.find((r) => r.app_id === p.id)?.stage;
                                 return (
                                   <li key={p.id}>
                                     <button
@@ -127,7 +136,13 @@ export function ProgramTree({
                                       onClick={() => select(p.id)}
                                     >
                                       <span>{p.title}</span>
-                                      {n > 0 && <small>지도안 {n}</small>}
+                                      {(stage || n > 0) && (
+                                        <small>
+                                          {[stage, n > 0 ? '지도안 ' + n : '']
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                        </small>
+                                      )}
                                     </button>
                                   </li>
                                 );

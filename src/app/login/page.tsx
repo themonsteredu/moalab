@@ -9,8 +9,18 @@ import { Avatar, BrandMark } from '@/components/Brand';
 import type { MemberPublic } from '@/lib/types';
 
 function afterLogin() {
-  const guide = new URLSearchParams(window.location.search).get('guide');
-  return guide && /^[0-9a-f-]{36}$/i.test(guide) ? '/guides/'+guide : '/home';
+  const params = new URLSearchParams(window.location.search);
+  const guide = params.get('guide');
+  if (guide && /^[0-9a-f-]{36}$/i.test(guide)) return '/guides/'+guide;
+  const next = params.get('next');
+  if (next) {
+    try {
+      const link = new URL(next,window.location.origin);
+      const allowed = /^\/(?:home|schedule|apps(?:\/[0-9a-f-]{36})?|training|instructors|operations|guides\/[0-9a-f-]{36})$/i;
+      if (link.origin===window.location.origin && allowed.test(link.pathname)) return link.pathname+link.search;
+    } catch { /* 사용 가능한 연결이 없으면 대시보드를 연다. */ }
+  }
+  return '/home';
 }
 
 export default function LoginPage() {

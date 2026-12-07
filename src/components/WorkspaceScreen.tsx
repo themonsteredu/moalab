@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Icon } from './Icon';
+import { ProgramTree } from './ProgramTree';
 import { ScheduleCalendar } from './ScheduleCalendar';
 import { LessonPlan } from './LessonPlan';
 import {
@@ -11,7 +12,6 @@ import {
   LegacyFileLinks,
   InstructorPanels,
   ProgramDetail,
-  ProgramList,
   Proposals,
   RecordLinks,
 } from './WorkspacePanels';
@@ -282,11 +282,11 @@ function Screen({ view }: { view: View }) {
       {(view === 'home' || view === 'apps') && (
         <div className="mw-columns mw-program-layout">
           <div className="mw-program-list">
-            <ProgramList
+            <ProgramTree
               data={data}
               program={program}
               select={(v) => select('program', v)}
-              full={view === 'apps'}
+              dashboard={view === 'home'}
             />
           </div>
           <div className="mw-program-detail" ref={detail}>

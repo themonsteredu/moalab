@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState } from 'react';
-import { ProgramTree } from './ProgramTree';
 import { Icon } from './Icon';
 import {
   guidesFor,
@@ -31,62 +30,6 @@ export function RecordLinks({ data, area }: { data: Workspace; area: Area }) {
         </Link>
       ))}
     </div>
-  );
-}
-export function ProgramList({
-  data,
-  program,
-  select,
-  full = false,
-}: {
-  data: Workspace;
-  program?: Program;
-  select: (id: string) => void;
-  full?: boolean;
-}) {
-  if (full) return <ProgramTree data={data} program={program} select={select} />;
-  let rows = data.programs.slice(0, 5);
-  if (program && !rows.some((p) => p.id === program.id)) rows = [program, ...rows.slice(0, 4)];
-  return (
-    <section className="mw-panel">
-      <div className="mw-panel-head">
-        <h2>{full ? '프로그램 목록' : '프로그램 개발 현황'}</h2>
-        {!full && (
-          <Link className="mw-text" href="/apps">
-            전체 보기 ›
-          </Link>
-        )}
-      </div>
-      <div className="mw-program-table">
-        <div className="mw-program-cols mw-table-head" aria-hidden>
-          <span>프로그램명</span>
-          <span>개발 상태</span>
-          <span>지도안</span>
-        </div>
-        {rows.map((p) => {
-          const s = data.revisions.find((r) => r.app_id === p.id)?.stage,
-            g = latestGuides(guidesFor(data, p.id))[0];
-          return (
-            <button
-              key={p.id}
-              type="button"
-              className="mw-program-cols mw-program-row"
-              aria-pressed={p.id === program?.id}
-              onClick={() => select(p.id)}
-            >
-              <strong>{p.title}</strong>
-              <span>
-                <span className={'mw-chip ' + (s === '개발 완료' ? 'mw-green' : s ? 'mw-amber' : '')}>
-                  {s || '미입력'}
-                </span>
-              </span>
-              <span className="mw-version">{g ? 'v' + g.version : '미등록'}</span>
-            </button>
-          );
-        })}
-      </div>
-      {!rows.length && <p className="mw-empty">등록된 프로그램이 없어요.</p>}
-    </section>
   );
 }
 export function ProgramDetail({
